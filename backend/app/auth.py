@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from .config import Settings, get_settings
 from .db import get_db, utcnow
 from .models import User
+from .notify import notify
 
 DEV_ISSUER = "roktodoot-dev"
 bearer = HTTPBearer(auto_error=False)
@@ -98,6 +99,7 @@ def user_from_claims(db: Session, claims: dict, settings: Settings) -> User:
     user = db.scalar(select(User).where(User.email == email))
     meta = claims.get("user_metadata") or {}
     name = claims.get("name") or meta.get("full_name") or meta.get("name") or email.split("@")[0]
+    is_new = user is None
     if user is None:
         user = User(email=email, name=name)
         db.add(user)
@@ -106,6 +108,10 @@ def user_from_claims(db: Session, claims: dict, settings: Settings) -> User:
     )
     if is_admin:
         user.role = "admin"
+    if is_new:
+        # First sign-in: welcome message in the app and by email.
+        db.flush()
+        notify(db, user, "welcome", name=name)
     db.commit()
     db.refresh(user)
     return user

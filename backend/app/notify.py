@@ -1,6 +1,16 @@
-"""Notifications: in-app (database), email via Resend when configured, SMS mocked."""
+# ruff: noqa: E501  (message templates and the HTML email are long by nature)
+"""Notifications: in-app (database), email (Gmail SMTP or Resend) when configured, SMS mocked.
 
+Every in-app notification is also emailed straight away, so people get the alert in
+their inbox without opening the app. Emails are sent on a background thread so a slow
+mail server never holds up the agents.
+"""
+
+import html
 import logging
+import smtplib
+import threading
+from email.message import EmailMessage
 
 import httpx
 from sqlalchemy.orm import Session
@@ -36,6 +46,10 @@ TEMPLATES = {
         "en": "Your request #{request_id} could not be published: {reason}",
         "bn": "আপনার অনুরোধ #{request_id} প্রকাশ করা যায়নি: {reason}",
     },
+    "welcome": {
+        "en": "Welcome to RoktoDoot, {name}. You can now ask for blood, follow the search live, or register as a donor.",
+        "bn": "রক্তদূতে স্বাগতম, {name}। এখন আপনি রক্তের অনুরোধ করতে, লাইভ খোঁজ দেখতে বা রক্তদাতা হিসেবে নিবন্ধন করতে পারবেন।",
+    },
     "bank_fallback": {
         "en": "No donor has accepted request #{request_id} yet. Blood banks have been listed.",
         "bn": "অনুরোধ #{request_id}-এ এখনো কোনো রক্তদাতা রাজি হননি। ব্লাড ব্যাংকের তালিকা দেখানো হয়েছে।",
@@ -56,28 +70,114 @@ def render(type_: str, **kw) -> dict:
     return out
 
 
-def notify(db: Session, user: User, type_: str, email: bool = False, sms: bool = False, **data) -> Notification:
+# Email subject and the page the "Open RoktoDoot" button goes to, per notification type.
+SUBJECTS = {
+    "donor_request": "Urgent: {blood_group} blood needed near you",
+    "status_change": "Update on your blood request #{request_id}",
+    "donor_accepted": "A donor accepted your request",
+    "thanks": "Thank you for donating blood",
+    "eligible_again": "You can donate blood again",
+    "request_rejected": "Your request #{request_id} was not published",
+    "bank_fallback": "No donor yet: blood banks listed for request #{request_id}",
+    "welcome": "Welcome to RoktoDoot",
+}
+
+
+def _subject(type_: str, data: dict) -> str:
+    try:
+        return SUBJECTS[type_].format(**data)
+    except (KeyError, IndexError):
+        return f"RoktoDoot: {type_.replace('_', ' ')}"
+
+
+def _link(type_: str, data: dict) -> str:
+    base = get_settings().app_url.rstrip("/")
+    if type_ == "donor_request":
+        return f"{base}/donor/inbox"
+    if type_ == "welcome" or "request_id" not in data:
+        return f"{base}/"
+    return f"{base}/requests/{data['request_id']}"
+
+
+def notify(db: Session, user: User, type_: str, email: bool | None = None, sms: bool = False, **data) -> Notification:
+    """Save an in-app notification and, unless switched off, email it too.
+
+    `email=None` follows the EMAIL_NOTIFICATIONS setting; True or False overrides it.
+    """
     text = render(type_, **data)
     n = Notification(user_id=user.id, type=type_, payload={**data, "text": text})
     db.add(n)
-    if email:
-        send_email(user.email, f"RoktoDoot: {type_.replace('_', ' ')}", text["en"] + "\n\n" + text["bn"])
+    if email is None:
+        email = get_settings().email_notifications
+    if email and user.email:
+        subject = _subject(type_, data)
+        send_email(user.email, subject, text["en"] + "\n\n" + text["bn"], email_html(subject, text, _link(type_, data)))
     if sms and user.phone:
         log.info("[SMS mock] to %s: %s", user.phone, text["en"])
     return n
 
 
-def send_email(to: str, subject: str, body: str) -> None:
+def email_html(title: str, text: dict, link: str) -> str:
+    """A small branded HTML email with the message in English and Bangla."""
+    e = html.escape
+    return f"""<!doctype html>
+<html><body style="margin:0;background:#FFF8F7;font-family:Roboto,Arial,sans-serif;color:#231918">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #F1DEDC">
+<tr><td style="background:#B3261E;padding:20px 24px;color:#ffffff;font-size:20px;font-weight:bold">RoktoDoot &middot; রক্তদূত</td></tr>
+<tr><td style="padding:24px">
+<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3">{e(title)}</h1>
+<p style="margin:0 0 12px;font-size:16px;line-height:1.5">{e(text["en"])}</p>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#534341">{e(text["bn"])}</p>
+<a href="{e(link)}" style="display:inline-block;background:#B3261E;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold">Open RoktoDoot</a>
+</td></tr>
+<tr><td style="padding:16px 24px;background:#FFF0EE;font-size:12px;color:#857371">
+RoktoDoot coordinates volunteer blood donors. It is not medical advice.</td></tr>
+</table></td></tr></table></body></html>"""
+
+
+def _should_send(to: str) -> bool:
     s = get_settings()
-    if not s.resend_api_key or s.env == "test":
+    if s.env == "test" or not to or "@" not in to:
+        return False
+    return to.rsplit("@", 1)[1].lower() not in s.email_skip_domain_list
+
+
+def send_email(to: str, subject: str, body: str, html_body: str | None = None) -> None:
+    """Send now on a background thread. Logs instead when email is not set up."""
+    s = get_settings()
+    if not _should_send(to) or not (s.smtp_user and s.smtp_password) and not s.resend_api_key:
         log.info("[email mock] to %s: %s", to, subject)
         return
+    threading.Thread(target=_deliver, args=(to, subject, body, html_body), daemon=True).start()
+
+
+def _deliver(to: str, subject: str, body: str, html_body: str | None) -> None:
+    s = get_settings()
     try:
-        httpx.post(
-            "https://api.resend.com/emails",
-            headers={"Authorization": f"Bearer {s.resend_api_key}"},
-            json={"from": s.email_from, "to": [to], "subject": subject, "text": body},
-            timeout=5,
-        )
-    except httpx.HTTPError as e:  # never let email failure break the flow
-        log.warning("Email send failed: %s", e)
+        if s.smtp_user and s.smtp_password:
+            msg = EmailMessage()
+            msg["From"] = s.sender
+            msg["To"] = to
+            msg["Subject"] = subject
+            msg.set_content(body)
+            if html_body:
+                msg.add_alternative(html_body, subtype="html")
+            with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
+                smtp.starttls()
+                smtp.login(s.smtp_user, s.smtp_password)
+                smtp.send_message(msg)
+        else:
+            payload = {"from": s.sender, "to": [to], "subject": subject, "text": body}
+            if html_body:
+                payload["html"] = html_body
+            httpx.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {s.resend_api_key}"},
+                json=payload,
+                timeout=10,
+            ).raise_for_status()
+        log.info("Email sent to %s: %s", to, subject)
+    except (smtplib.SMTPException, OSError, httpx.HTTPError) as e:  # never let email failure break the flow
+        log.warning("Email to %s failed: %s", to, e)
