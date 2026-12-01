@@ -56,10 +56,26 @@ function LoginInner() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 pt-6 md:pt-12">
-      <Card variant="elevated" className="p-6 sm:p-8">
+    <div className="grid min-h-[calc(100dvh-64px-96px)] grid-cols-1 md:min-h-[calc(100dvh-64px)] lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-primary to-[#5f1510] p-12 text-on-primary lg:flex lg:flex-col lg:justify-end">
+        <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -right-24 -top-24 w-[640px] opacity-25">
+          {[50, 100, 150, 195].map((r, i) => (
+            <circle key={r} cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={i ? "6 8" : undefined} className="donor-dot" style={{ animationDelay: `${150 + i * 160}ms` }} />
+          ))}
+          {[[230, 150], [160, 240], [270, 260], [120, 130], [300, 180], [90, 280]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="6" fill="currentColor" className="donor-dot" style={{ animationDelay: `${700 + i * 90}ms` }} />
+          ))}
+        </svg>
+        <div className="stagger relative max-w-md">
+          <p lang="bn" className="text-title-l opacity-80">রক্তদূত</p>
+          <h2 className="mt-2 text-display-s font-medium">Every minute counts when a family needs blood.</h2>
+          <p className="mt-4 text-body-l opacity-90">Sign in to ask for blood, follow the search live, or help as a donor.</p>
+        </div>
+      </section>
+      <div className="flex items-start justify-center px-4 py-6 md:items-center md:py-12">
+      <Card variant="elevated" className="anim-scale w-full max-w-md p-6 sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <Logo size={48} />
+          <span className="anim-float"><Logo size={56} /></span>
           <h1 className="mt-4 text-headline-s text-on-surface">{t("signIn")}</h1>
           <p className="mt-1 text-body-m text-on-surface-variant">Sign in so donors can trust your request and you can follow it.</p>
         </div>
@@ -72,7 +88,7 @@ function LoginInner() {
                 options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
               })
             }
-            className="state-layer mt-6 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-outline text-label-l text-on-surface"
+            className="state-layer press mt-6 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-outline text-label-l text-on-surface"
           >
             <GoogleMark />
             {t("signInGoogle")}
@@ -106,6 +122,7 @@ function LoginInner() {
           </p>
         )}
       </Card>
+      </div>
     </div>
   );
 }

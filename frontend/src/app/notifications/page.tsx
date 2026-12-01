@@ -17,6 +17,7 @@ const ICON: Record<string, IconName> = {
   eligible_again: "play",
   request_rejected: "close",
   bank_fallback: "bank",
+  welcome: "person",
 };
 
 function Notifications() {
@@ -32,18 +33,18 @@ function Notifications() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-4 md:pt-8">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 md:px-8 md:pt-8">
       <PageTitle>{t("alerts")}</PageTitle>
       {items?.length === 0 && (
-        <Card variant="outlined" className="flex flex-col items-center p-8 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
+        <Card variant="outlined" className="anim-scale flex flex-col items-center p-10 text-center">
+          <span className="anim-float grid h-16 w-16 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
             <Icon name="bell" size={28} />
           </span>
           <p className="mt-4 text-title-m text-on-surface">No alerts yet</p>
         </Card>
       )}
       {!!items?.length && (
-        <Card variant="outlined" className="divide-y divide-outline-variant overflow-hidden">
+        <Card variant="outlined" className="stagger divide-y divide-outline-variant overflow-hidden">
           {items.map((n) => {
             const href =
               n.type === "donor_request" ? "/donor/inbox" : n.payload.request_id ? `/requests/${n.payload.request_id}` : "/notifications";
