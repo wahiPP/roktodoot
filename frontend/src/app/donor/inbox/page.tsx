@@ -15,6 +15,7 @@ function Inbox() {
   const [data, setData] = useState<{ open: InboxItem[]; history: InboxItem[] } | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
+  const [leaving, setLeaving] = useState<number | null>(null);
 
   const load = useCallback(() => {
     api<{ open: InboxItem[]; history: InboxItem[] }>("/donors/inbox").then(setData).catch(() => {});
@@ -30,6 +31,10 @@ function Inbox() {
     setBusy(id);
     try {
       await api(`/requests/${id}/respond`, { method: "POST", body: { accept } });
+      // Let the card slide out before the list reloads.
+      setLeaving(id);
+      await new Promise((r) => setTimeout(r, 400));
+      setLeaving(null);
       setMsg(accept ? "Thank you. Open the request below to see the family's number." : "Okay. We'll ask someone else.");
     } catch (e) {
       setMsg(e instanceof ApiError ? e.message : "Could not send your answer");
@@ -39,7 +44,7 @@ function Inbox() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-4 md:pt-8">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-4 md:px-8 md:pt-8">
       <div className="flex items-start justify-between gap-2">
         <PageTitle>{t("inbox")}</PageTitle>
         <Button variant="text" icon="person" href="/donor">
@@ -47,26 +52,32 @@ function Inbox() {
         </Button>
       </div>
       {!data ? (
-        <p className="text-body-l text-on-surface-variant">Loading…</p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="skeleton h-40 rounded-md" />
+          ))}
+        </div>
       ) : data.open.length === 0 ? (
-        <Card variant="outlined" className="flex flex-col items-center p-8 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-success-container text-on-success-container">
+        <Card variant="outlined" className="anim-scale mx-auto flex max-w-xl flex-col items-center p-10 text-center">
+          <span className="anim-float grid h-16 w-16 place-items-center rounded-full bg-success-container text-on-success-container">
             <Icon name="inbox" size={28} />
           </span>
           <p className="mt-4 text-title-m text-on-surface">Nobody near you needs your group right now</p>
           <p className="mt-1 text-body-m text-on-surface-variant">We&apos;ll notify you when someone does.</p>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="stagger grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.open.map((i) => (
-            <DonorCard key={i.request_id} item={i} busy={busy === i.request_id} onRespond={(a) => respond(i.request_id, a)} />
+            <div key={i.request_id} className={leaving === i.request_id ? "leave" : undefined}>
+              <DonorCard item={i} busy={busy === i.request_id} onRespond={(a) => respond(i.request_id, a)} />
+            </div>
           ))}
         </div>
       )}
       {data && data.history.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-2 text-title-m text-on-surface">Earlier requests</h2>
-          <Card variant="outlined" className="divide-y divide-outline-variant overflow-hidden">
+          <Card variant="outlined" className="stagger divide-y divide-outline-variant overflow-hidden">
             {data.history.map((i) =>
               i.response === "accepted" ? (
                 <ListItem
