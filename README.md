@@ -98,6 +98,20 @@ What is covered:
 3. Backend `.env`: `SUPABASE_URL` (tokens are checked against the project's JWKS). Older projects that still sign with HS256 also need `SUPABASE_JWT_SECRET`.
 4. Put admin emails in `ADMIN_EMAILS`.
 
+## Email alerts (Gmail)
+
+Every alert in the app is also emailed straight away, and new users get a welcome email the first time they sign in. Until email is set up, the backend prints `[email mock]` lines instead.
+
+1. On the Gmail account that will send the alerts, turn on 2-Step Verification.
+2. Create an App Password at <https://myaccount.google.com/apppasswords>.
+3. In `backend/.env`, set `SMTP_USER=youraccount@gmail.com` and `SMTP_PASSWORD=` the 16-character app password, then restart the backend.
+
+Emails go out on a background thread, so a slow mail server never holds up the agents. The seeded demo accounts (`@demo.roktodoot.org`) are never emailed. Gmail allows about 500 emails a day from a personal account, which is enough for a demo. Set `EMAIL_NOTIFICATIONS=false` to keep alerts in the app only.
+
+## Map: area names and current location
+
+On the donor page, tapping the map fills in the area name (looked up from OpenStreetMap's Nominatim service through `GET /geo/reverse`, cached by the backend). "Use my location" moves the pin to the device's location, and a new donor's location is picked automatically if the browser allows it.
+
 ## Deploy
 
 - **Database:** Supabase PostgreSQL. Use its connection string as `DATABASE_URL`.
@@ -118,6 +132,7 @@ What is covered:
 | `GET /requests/{id}/map`, `WS /ws/requests/{id}?token=` | Live escalation map |
 | `POST /requests/{id}/respond`, `/fulfil`, `/cancel` | Donor answer, donation confirmed, cancel |
 | `GET /admin/requests?status=HELD`, `POST /admin/requests/{id}/decision`, `GET /admin/requests/{id}/events`, `GET /admin/stats` | Admin review, audit log, analytics |
+| `GET /geo/reverse?lat=&lng=&lang=` | Area name for a point on the map |
 | `POST /dev/requests/{id}/skip-wave`, `/simulate` | Demo helpers (development only) |
 
 ## Team
