@@ -27,8 +27,20 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.0-flash"
 
     # Notifications
+    # Email every in-app notification as well (real-time alerts in the user's inbox).
+    email_notifications: bool = True
+    # Gmail (or any SMTP server). For Gmail use smtp.gmail.com, port 587 and an App Password.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    # Alternative to SMTP: Resend API key.
     resend_api_key: str = ""
-    email_from: str = "RoktoDoot <noreply@roktodoot.example>"
+    email_from: str = ""  # defaults to "RoktoDoot <SMTP_USER>"
+    # Addresses at these domains are never emailed (the seeded demo accounts).
+    email_skip_domains: str = "demo.roktodoot.org,test.org"
+    # Used for the "Open RoktoDoot" button in emails.
+    app_url: str = "http://localhost:3000"
 
     # Agents / worker
     run_worker: bool = True
@@ -53,6 +65,16 @@ class Settings(BaseSettings):
     @property
     def admin_email_list(self) -> list[str]:
         return [e.strip().lower() for e in self.admin_emails.split(",") if e.strip()]
+
+    @property
+    def email_skip_domain_list(self) -> list[str]:
+        return [d.strip().lower() for d in self.email_skip_domains.split(",") if d.strip()]
+
+    @property
+    def sender(self) -> str:
+        if self.email_from:
+            return self.email_from
+        return f"RoktoDoot <{self.smtp_user}>" if self.smtp_user else "RoktoDoot <noreply@roktodoot.example>"
 
     @property
     def cors_origin_list(self) -> list[str]:
