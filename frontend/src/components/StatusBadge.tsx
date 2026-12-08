@@ -15,8 +15,12 @@ export function StatusBadge({ status, lang = "en" }: { status: RequestStatus; la
   const tone = statusTone(status);
   const t = TONE[tone];
   return (
-    <span data-tone={tone} className={`inline-flex min-h-8 items-center gap-2 rounded-sm py-1 pl-2 pr-3 text-label-l ${t.cls}`}>
-      <Icon name={t.icon} size={18} />
+    <span
+      key={status}
+      data-tone={tone}
+      className={`anim-scale inline-flex min-h-8 items-center gap-2 rounded-sm py-1 pl-2 pr-3 text-label-l transition-colors duration-300 ${t.cls}`}
+    >
+      <Icon name={t.icon} size={18} className={tone === "rokto" ? "spin-slow" : ""} />
       {STATUS_TEXT[status]?.[lang] ?? status}
     </span>
   );
@@ -25,7 +29,7 @@ export function StatusBadge({ status, lang = "en" }: { status: RequestStatus; la
 export function UrgencyTag({ urgency, label }: { urgency: "normal" | "critical"; label: string }) {
   if (urgency !== "critical") return null;
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-full bg-error px-2 text-label-m text-on-error">
+    <span className="pulse-ring inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-error px-2 text-label-m text-on-error">
       <Icon name="bolt" size={14} />
       {label}
     </span>
