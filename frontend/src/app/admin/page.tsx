@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { BloodTag } from "@/components/BloodTag";
 import { Icon, type IconName } from "@/components/Icon";
-import { Button, Card, PageTitle, Snackbar, TextField } from "@/components/md";
+import { AnimatedNumber, Button, Card, PageTitle, Snackbar, TextField } from "@/components/md";
 import { useLang } from "@/components/Providers";
 import { RequireAuth } from "@/components/RequireAuth";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -35,13 +35,15 @@ function Bars({ data }: { data: Record<string, number> }) {
   if (!entries.length) return <p className="text-body-m text-on-surface-variant">No data yet.</p>;
   return (
     <ul className="space-y-2">
-      {entries.map(([k, v]) => (
+      {entries.map(([k, v], i) => (
         <li key={k} className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-3">
           <BloodTag group={k === "unknown" ? null : k} size="sm" />
           <span className="h-2 overflow-hidden rounded-full bg-primary-container">
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${(v / max) * 100}%` }} />
+            <span className="anim-grow-x block h-full rounded-full bg-primary" style={{ width: `${(v / max) * 100}%`, animationDelay: `${i * 60}ms` }} />
           </span>
-          <span className="text-right text-label-l text-on-surface">{v}</span>
+          <span className="text-right text-label-l tabular-nums text-on-surface">
+            <AnimatedNumber value={v} />
+          </span>
         </li>
       ))}
     </ul>
@@ -50,13 +52,14 @@ function Bars({ data }: { data: Record<string, number> }) {
 
 function Stat({ icon, label, value, unit }: { icon: IconName; label: string; value: string; unit?: string }) {
   return (
-    <Card variant="filled" className="p-4">
-      <span className="grid h-10 w-10 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
-        <Icon name={icon} size={20} />
+    <Card variant="filled" className="lift relative overflow-hidden bg-surface-container-low p-5 shadow-elev-1">
+      <span aria-hidden className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-primary-container/50" />
+      <span className="relative grid h-11 w-11 place-items-center rounded-md bg-primary text-on-primary">
+        <Icon name={icon} size={22} />
       </span>
-      <p className="mt-3 text-body-m text-on-surface-variant">{label}</p>
-      <p className="text-headline-m text-on-surface">
-        {value}
+      <p className="relative mt-4 text-body-m text-on-surface-variant">{label}</p>
+      <p className="relative text-headline-l font-medium tabular-nums text-on-surface">
+        {/^\d+$/.test(value) ? <AnimatedNumber value={Number(value)} /> : /^\d+%$/.test(value) ? <><AnimatedNumber value={parseInt(value)} />%</> : value}
         {unit && <span className="text-title-m text-on-surface-variant"> {unit}</span>}
       </p>
     </Card>
@@ -71,7 +74,7 @@ function TrustMeter({ score }: { score: number }) {
         <div className="absolute inset-y-0 left-0 w-[30%] rounded-l-full bg-error-container" />
         <div className="absolute inset-y-0 left-[30%] w-[30%] bg-tertiary-container" />
         <div className="absolute inset-y-0 left-[60%] right-0 rounded-r-full bg-success-container" />
-        <div className="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-surface bg-on-surface shadow-elev-1" style={{ left: `${score}%` }} />
+        <div className="absolute -top-1 h-4 w-4 -translate-x-1/2 rounded-full border-2 border-surface bg-on-surface shadow-elev-1 transition-[left] duration-700 ease-emphasized" style={{ left: `${score}%` }} />
       </div>
       <div className="relative mt-2 h-4 text-label-s text-on-surface-variant">
         <span className="absolute left-0">Reject</span>
@@ -130,11 +133,11 @@ function Admin() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-4 md:pt-8">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-4 md:px-8 md:pt-8">
       <PageTitle>Admin</PageTitle>
 
       {stats && (
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section className="stagger grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           <Stat icon="task" label="Fulfilment rate" value={stats.fulfilment_rate === null ? "n/a" : `${Math.round(stats.fulfilment_rate * 100)}%`} />
           <Stat
             icon="timer"
@@ -155,7 +158,7 @@ function Admin() {
             Nothing to review.
           </Card>
         )}
-        <div className="space-y-4">
+        <div className="stagger space-y-4">
           {held.map((r) => (
             <Card key={r.id} variant="elevated" className="overflow-hidden">
               <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-[minmax(0,1fr)_260px]">
@@ -218,7 +221,7 @@ function Admin() {
       </section>
 
       {stats && (
-        <section className="mt-8 grid gap-4 md:grid-cols-2">
+        <section className="reveal reveal-stagger mt-8 grid gap-4 md:grid-cols-2">
           <Card variant="outlined" className="p-5">
             <h2 className="mb-4 text-title-m text-on-surface">Requests by blood group</h2>
             <Bars data={stats.requests_by_blood_group} />
@@ -232,9 +235,9 @@ function Admin() {
 
       <section className="mt-8">
         <h2 className="mb-3 text-title-l text-on-surface">Recent requests</h2>
-        <Card variant="outlined" className="divide-y divide-outline-variant overflow-hidden">
+        <Card variant="outlined" className="stagger divide-y divide-outline-variant overflow-hidden">
           {recent.map((r) => (
-            <div key={r.id} className="px-4 py-3">
+            <div key={r.id} className="px-4 py-3 transition-colors hover:bg-surface-container-low">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <BloodTag group={r.blood_group} size="sm" />
                 <Link href={`/requests/${r.id}`} className="text-body-l text-on-surface hover:underline">
@@ -261,7 +264,7 @@ function Admin() {
                 )}
               </div>
               {events[r.id] && (
-                <ol className="mb-2 ml-1 mt-1 space-y-1 border-l-2 border-outline-variant pl-4 text-body-m">
+                <ol className="stagger mb-2 ml-1 mt-1 space-y-1 border-l-2 border-outline-variant pl-4 text-body-m">
                   {events[r.id].map((e) => (
                     <li key={e.id} className="grid grid-cols-[3.5rem_1fr] gap-2">
                       <time className="text-on-surface-variant">{formatDateTime(e.created_at, lang).split(", ").pop()}</time>

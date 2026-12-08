@@ -16,9 +16,9 @@ export const DOT_COLOR: Record<DonorDotStatus, string> = {
 
 const hospitalIcon = L.divIcon({
   className: "",
-  html: `<div style="width:28px;height:28px;border-radius:12px;background:#B3261E;color:#fff;display:grid;place-items:center;font-weight:500;font-size:20px;box-shadow:0 1px 3px 1px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.3)">+</div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
+  html: `<div class="map-pin-pulse" style="width:34px;height:34px"><div style="position:relative;width:34px;height:34px;border-radius:12px;background:#B3261E;color:#fff;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px 2px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.3)"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/></svg></div></div>`,
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
 });
 
 const bankIcon = L.divIcon({
@@ -31,7 +31,13 @@ const bankIcon = L.divIcon({
 function FitToRing({ lat, lng, km }: { lat: number; lng: number; km: number }) {
   const map = useMap();
   useEffect(() => {
-    map.fitBounds(L.latLng(lat, lng).toBounds(km * 2000 * 1.1), { animate: true });
+    // Leave room for the countdown card on top and the sheet or stats bar below.
+    map.flyToBounds(L.latLng(lat, lng).toBounds(km * 2000 * 1.05), {
+      paddingTopLeft: [16, 72],
+      paddingBottomRight: [16, 72],
+      duration: 1.1,
+      easeLinearity: 0.2,
+    });
   }, [map, lat, lng, km]);
   return null;
 }
@@ -44,7 +50,7 @@ export default function EscalationMap({ snap }: { snap: MapSnapshot }) {
   const focusKm = active?.radius_km ?? reached?.radius_km ?? 5;
 
   return (
-    <MapContainer center={[lat, lng]} zoom={13} scrollWheelZoom={false} className="h-full w-full" attributionControl>
+    <MapContainer center={[lat, lng]} zoom={13} zoomSnap={0.25} scrollWheelZoom={false} className="h-full w-full" attributionControl>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -52,7 +58,7 @@ export default function EscalationMap({ snap }: { snap: MapSnapshot }) {
       <FitToRing lat={lat} lng={lng} km={focusKm} />
       {snap.rings.map((r) => (
         <Circle
-          key={r.wave}
+          key={`${r.wave}-${r.state}`}
           center={[lat, lng]}
           radius={r.radius_km * 1000}
           className={r.state === "active" ? "ring-active" : undefined}
@@ -62,7 +68,7 @@ export default function EscalationMap({ snap }: { snap: MapSnapshot }) {
             opacity: r.state === "pending" ? 0.25 : 0.9,
             dashArray: r.state === "done" ? "6 6" : undefined,
             fillColor: "#B3261E",
-            fillOpacity: r.state === "active" ? 0.06 : 0,
+            fillOpacity: r.state === "active" ? 0.08 : 0,
           }}
         />
       ))}
@@ -71,9 +77,10 @@ export default function EscalationMap({ snap }: { snap: MapSnapshot }) {
       </Marker>
       {snap.donors.map((d) => (
         <CircleMarker
-          key={d.label}
+          key={`${d.label}-${d.status}`}
           center={[d.lat, d.lng]}
-          radius={d.status === "accepted" ? 10 : 7}
+          radius={d.status === "accepted" ? 11 : 7}
+          className={d.status === "accepted" ? "donor-dot-accepted" : "donor-dot"}
           pathOptions={{ color: "#fff", weight: 2, fillColor: DOT_COLOR[d.status], fillOpacity: 1 }}
         >
           <Tooltip>
