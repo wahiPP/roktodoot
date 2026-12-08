@@ -91,7 +91,7 @@ export function ParsedDetailsForm({ request, hospitals, submitLabel, busy, onSub
         e.preventDefault();
         onSubmit(v);
       }}
-      className="space-y-6"
+      className="stagger space-y-6"
     >
       {request?.follow_up && missing.size > 0 && (
         <p role="status" className="flex items-start gap-3 rounded-md bg-tertiary-container p-4 text-body-m text-on-tertiary-container">

@@ -29,9 +29,9 @@ export function Timeline({ items, lang = "en" }: { items: MapSnapshot["timeline"
       {items.map((e, i) => {
         const look = LOOK[e.type] ?? LOOK.parsed;
         return (
-          <li key={e.id} className="relative flex gap-4 pb-4 last:pb-0">
+          <li key={e.id} className="anim-enter relative flex gap-4 pb-4 last:pb-0" style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}>
             {i < items.length - 1 && <span className="absolute bottom-0 left-[19px] top-10 w-0.5 bg-outline-variant" aria-hidden="true" />}
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${look.cls}`}>
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${look.cls} ${i === items.length - 1 ? "anim-scale ring-4 ring-primary/10" : ""}`}>
               <Icon name={look.icon} size={20} />
             </span>
             <span className="min-w-0 pt-0.5">
