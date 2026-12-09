@@ -21,28 +21,30 @@ const config: Config = {
     extend: {
       colors: Object.fromEntries(roles.map((r) => [r, role(r)])),
       fontFamily: {
-        sans: ['"Roboto Variable"', '"Noto Sans Bengali Variable"', "system-ui", "sans-serif"],
+        // --font-brand is set per theme (Roboto for Material 3, Plus Jakarta Sans for Crimson Night).
+        // --font-bangla: the Bangla half of the font pair chosen in Settings (Noto Sans Bengali by default).
+        sans: ["var(--font-brand)", "var(--font-bangla)", '"Roboto Variable"', '"Noto Sans Bengali Variable"', "system-ui", "sans-serif"],
       },
       // M3 type scale
       fontSize: {
-        "display-l": ["57px", { lineHeight: "64px", letterSpacing: "-0.25px" }],
-        "display-m": ["45px", { lineHeight: "52px" }],
-        "display-s": ["36px", { lineHeight: "44px" }],
-        "headline-l": ["32px", { lineHeight: "40px" }],
-        "headline-m": ["28px", { lineHeight: "36px" }],
-        "headline-s": ["24px", { lineHeight: "32px" }],
-        "title-l": ["22px", { lineHeight: "28px" }],
-        "title-m": ["16px", { lineHeight: "24px", letterSpacing: "0.15px", fontWeight: "500" }],
-        "title-s": ["14px", { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "500" }],
-        "body-l": ["16px", { lineHeight: "24px", letterSpacing: "0.5px" }],
-        "body-m": ["14px", { lineHeight: "20px", letterSpacing: "0.25px" }],
-        "body-s": ["12px", { lineHeight: "16px", letterSpacing: "0.4px" }],
-        "label-l": ["14px", { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "500" }],
-        "label-m": ["12px", { lineHeight: "16px", letterSpacing: "0.5px", fontWeight: "500" }],
-        "label-s": ["11px", { lineHeight: "16px", letterSpacing: "0.5px", fontWeight: "500" }],
+        "display-l": ["3.5625rem", { lineHeight: "4rem", letterSpacing: "-0.25px" }],
+        "display-m": ["2.8125rem", { lineHeight: "3.25rem" }],
+        "display-s": ["2.25rem", { lineHeight: "2.75rem" }],
+        "headline-l": ["2rem", { lineHeight: "2.5rem" }],
+        "headline-m": ["1.75rem", { lineHeight: "2.25rem" }],
+        "headline-s": ["1.5rem", { lineHeight: "2rem" }],
+        "title-l": ["1.375rem", { lineHeight: "1.75rem" }],
+        "title-m": ["1rem", { lineHeight: "1.5rem", letterSpacing: "0.009375rem", fontWeight: "500" }],
+        "title-s": ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "0.00625rem", fontWeight: "500" }],
+        "body-l": ["1rem", { lineHeight: "1.5rem", letterSpacing: "0.03125rem" }],
+        "body-m": ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "0.015625rem" }],
+        "body-s": ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.025rem" }],
+        "label-l": ["0.875rem", { lineHeight: "1.25rem", letterSpacing: "0.00625rem", fontWeight: "500" }],
+        "label-m": ["0.75rem", { lineHeight: "1rem", letterSpacing: "0.03125rem", fontWeight: "500" }],
+        "label-s": ["0.6875rem", { lineHeight: "1rem", letterSpacing: "0.03125rem", fontWeight: "500" }],
       },
       // M3 shape scale
-      borderRadius: { xs: "4px", sm: "8px", md: "12px", lg: "16px", xl: "28px" },
+      borderRadius: { xs: "var(--r-xs)", sm: "var(--r-sm)", md: "var(--r-md)", lg: "var(--r-lg)", xl: "var(--r-xl)" },
       // M3 elevation levels
       boxShadow: {
         "elev-1": "0 1px 2px 0 rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15)",

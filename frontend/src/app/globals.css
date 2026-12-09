@@ -44,8 +44,19 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  /* Shape and type tokens, themed below. */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 28px;
+  --font-brand: "Roboto Variable";
+  --font-bangla: "Noto Sans Bengali Variable";
+}
+
+/* Material 3, dark. */
+:root[data-scheme="dark"] {
     --md-primary: 255 180 169;
     --md-on-primary: 105 0 3;
     --md-primary-container: 147 18 14;
@@ -81,6 +92,111 @@
     --md-inverse-primary: 179 38 30;
     color-scheme: dark;
   }
+
+/* ---------------------------------------------------------------- Crimson Night theme
+   Warm off-white, deep wine panels, a strong crimson; rounder shapes, Plus Jakarta Sans. */
+:root[data-theme="crimson"] {
+  --md-primary: 200 16 46;
+  --md-on-primary: 255 255 255;
+  --md-primary-container: 253 236 239;
+  --md-on-primary-container: 110 8 26;
+  --md-secondary: 107 90 92;
+  --md-on-secondary: 255 255 255;
+  --md-secondary-container: 253 236 239;
+  --md-on-secondary-container: 158 11 35;
+  --md-tertiary: 138 75 0;
+  --md-on-tertiary: 255 255 255;
+  --md-tertiary-container: 255 237 213;
+  --md-on-tertiary-container: 58 32 0;
+  --md-success: 30 122 60;
+  --md-on-success: 255 255 255;
+  --md-success-container: 234 246 238;
+  --md-on-success-container: 20 87 43;
+  --md-surface: 251 247 245;
+  --md-on-surface: 31 20 22;
+  --md-on-surface-variant: 107 90 92;
+  --md-outline: 140 127 128;
+  --md-outline-variant: 230 217 216;
+  --md-surface-container-lowest: 255 255 255;
+  --md-surface-container-low: 255 255 255;
+  --md-surface-container: 246 239 237;
+  --md-surface-container-high: 243 231 230;
+  --md-surface-container-highest: 236 224 223;
+  --md-inverse-surface: 26 13 16;
+  --md-inverse-on-surface: 249 236 238;
+  --md-inverse-primary: 255 179 190;
+  --r-xs: 6px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 22px;
+  --r-xl: 30px;
+  --font-brand: "Plus Jakarta Sans";
+}
+
+:root[data-theme="crimson"][data-scheme="dark"] {
+  --md-primary: 255 107 129;
+  --md-on-primary: 64 0 12;
+  --md-primary-container: 120 10 30;
+  --md-on-primary-container: 255 217 222;
+  --md-secondary: 230 190 196;
+  --md-on-secondary: 60 30 36;
+  --md-secondary-container: 80 30 40;
+  --md-on-secondary-container: 255 217 222;
+  --md-tertiary: 253 186 116;
+  --md-on-tertiary: 74 40 0;
+  --md-tertiary-container: 92 52 0;
+  --md-on-tertiary-container: 255 220 190;
+  --md-success: 74 222 128;
+  --md-on-success: 0 57 20;
+  --md-success-container: 20 83 45;
+  --md-on-success-container: 187 247 208;
+  --md-surface: 20 10 13;
+  --md-on-surface: 245 232 234;
+  --md-on-surface-variant: 214 192 196;
+  --md-outline: 150 120 125;
+  --md-outline-variant: 70 50 54;
+  --md-surface-container-lowest: 12 6 8;
+  --md-surface-container-low: 30 17 20;
+  --md-surface-container: 38 22 26;
+  --md-surface-container-high: 48 30 34;
+  --md-surface-container-highest: 60 40 44;
+  --md-inverse-surface: 245 232 234;
+  --md-inverse-on-surface: 40 22 26;
+  --md-inverse-primary: 200 16 46;
+  color-scheme: dark;
+}
+
+/* Night: true black for OLED phones, dimmer and warmer text for reading in the dark. */
+:root[data-night] {
+  --md-surface: 0 0 0;
+  --md-surface-container-lowest: 0 0 0;
+  --md-surface-container-low: 12 8 9;
+  --md-surface-container: 18 12 13;
+  --md-surface-container-high: 26 18 19;
+  --md-surface-container-highest: 34 24 26;
+  --md-on-surface: 222 205 200;
+  --md-on-surface-variant: 176 156 152;
+  --md-outline-variant: 52 38 40;
+}
+
+/* Crimson Night's signature dark panel (the home hero, the donor card), in every mode.
+   Redefining the colour roles inside it lets the components inside follow along. */
+:root[data-theme="crimson"] .hero-panel {
+  --md-primary-container: 26 13 16;
+  --md-on-primary-container: 255 255 255;
+  --md-surface-container-lowest: 60 30 36;
+  --md-on-surface: 255 255 255;
+  --md-on-surface-variant: 233 218 220;
+  --md-outline: 150 110 116;
+  --md-primary: 255 107 129;
+  --md-on-primary: 64 0 12;
+  --md-success: 74 222 128;
+  --md-on-success: 0 57 20;
+  box-shadow: 0 20px 50px rgb(26 13 16 / 0.25);
+}
+:root[data-theme="crimson"][data-scheme="dark"] .hero-panel {
+  --md-primary-container: 44 18 25;
+  border: 1px solid rgb(255 255 255 / 0.08);
 }
 
 html {
@@ -90,6 +206,7 @@ html {
 body {
   background: rgb(var(--md-surface));
   color: rgb(var(--md-on-surface));
+  transition: background-color 400ms var(--ease-emph, ease), color 400ms var(--ease-emph, ease);
 }
 
 /* M3 state layer: an overlay of the content colour on hover, focus and press. */
@@ -482,3 +599,461 @@ body {
 .reveal:not(.is-visible) .anim-enter {
   animation-play-state: paused;
 }
+
+/* ---------------------------------------------------------------- blood motion */
+
+/* Drop that fills with a moving wave. */
+.drop-float { animation: drop-bob 5s ease-in-out infinite; }
+@keyframes drop-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-8px) rotate(2deg); }
+}
+.drop-fill {
+  transform: translateY(120px);
+  animation: drop-rise 2.4s var(--ease-emph-decel) 300ms forwards;
+}
+@keyframes drop-rise { to { transform: translateY(var(--drop-top)); } }
+.wave-front { animation: wave 3s linear infinite; }
+.wave-back { animation: wave 5s linear infinite reverse; }
+@keyframes wave { from { transform: translateX(0); } to { transform: translateX(100px); } }
+.bubble { animation: bubble 3.2s ease-in infinite; }
+@keyframes bubble {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 0.6; }
+  100% { transform: translateY(-70px); opacity: 0; }
+}
+
+/* Drops falling and fading behind hero sections (colour comes from the parent). */
+.falling-drop {
+  position: absolute;
+  top: -24px;
+  animation: drop-fall linear infinite;
+}
+@keyframes drop-fall {
+  0% { transform: translateY(0) scale(0.9); opacity: 0; }
+  10% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(560px) scale(1.05); opacity: 0; }
+}
+
+/* Heartbeat line. */
+.ecg {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation: ecg 2.6s linear infinite;
+}
+@keyframes ecg {
+  0% { stroke-dashoffset: 900; }
+  70% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+/* Floating red blood cells. */
+.blood-cell {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 50%, rgb(140 29 24 / 0.55) 0 28%, rgb(229 72 77 / 0.55) 42%, rgb(179 38 30 / 0.4) 70%, transparent 72%);
+  animation: cell-drift ease-in-out infinite alternate;
+}
+@keyframes cell-drift {
+  0% { transform: translate(0, 0) rotate(0deg) scaleX(1); }
+  50% { transform: translate(24px, -30px) rotate(90deg) scaleX(0.75); }
+  100% { transform: translate(-18px, 20px) rotate(180deg) scaleX(1); }
+}
+
+/* A drop dripping from the blood group badge. */
+.blood-drip {
+  background: rgb(var(--md-primary));
+  border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+  animation: drip 2.8s ease-in infinite;
+}
+@keyframes drip {
+  0%, 40% { transform: translate(-50%, -6px) scale(0.3); opacity: 0; }
+  55% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, 34px) scale(0.8); opacity: 0; }
+}
+
+/* Progress ring fills to its value. */
+.ring-progress {
+  stroke-dashoffset: 330;
+  animation: ring-fill 1.4s var(--ease-emph-decel) 200ms forwards;
+}
+@keyframes ring-fill { to { stroke-dashoffset: var(--ring-offset); } }
+
+/* Pulsing glow on primary call-to-action buttons. */
+.glow { animation: glow 2.4s ease-in-out infinite; }
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--md-primary) / 0), 0 1px 3px rgb(0 0 0 / 0.2); }
+  50% { box-shadow: 0 0 0 8px rgb(var(--md-primary) / 0.12), 0 1px 3px rgb(0 0 0 / 0.2); }
+}
+
+/* Typing dots for the assistant. */
+.typing-dot { animation: typing 1.2s ease-in-out infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* Chat bubbles pop in from their side. */
+.bubble-in-left { animation: bubble-pop 360ms var(--ease-emph-decel) both; transform-origin: bottom left; }
+.bubble-in-right { animation: bubble-pop 360ms var(--ease-emph-decel) both; transform-origin: bottom right; }
+@keyframes bubble-pop { from { opacity: 0; transform: translateY(8px) scale(0.9); } to { opacity: 1; transform: none; } }
+
+/* Chat window opens from the button. */
+.chat-open { animation: chat-open 420ms var(--ease-emph-decel) both; transform-origin: bottom right; }
+@keyframes chat-open { from { opacity: 0; transform: translateY(24px) scale(0.92); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .drop-fill { transform: translateY(var(--drop-top)); }
+  .falling-drop, .blood-cell, .blood-drip, .bubble { display: none; }
+  .ecg { stroke-dashoffset: 0; }
+  .ring-progress { stroke-dashoffset: var(--ring-offset); }
+}
+
+/* Voice: live microphone ring and sound bars. */
+.mic-live { animation: mic-live 1.3s ease-out infinite; }
+@keyframes mic-live {
+  0% { box-shadow: 0 0 0 0 rgb(var(--md-error) / 0.5); }
+  100% { box-shadow: 0 0 0 14px rgb(var(--md-error) / 0); }
+}
+.voice-bar { height: 30%; animation: voice-bar 0.9s ease-in-out infinite; }
+@keyframes voice-bar {
+  0%, 100% { height: 25%; }
+  50% { height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-live, .voice-bar { animation: none; }
+  .voice-bar { height: 60%; }
+}
+
+
+/* ---------------------------------------------------------------- settings: themes in motion */
+
+/* Changing theme or mode: the new look spreads out in a circle from the tap. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: theme-reveal 650ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
+/* Dark map tiles in dark and night modes. */
+:root[data-scheme="dark"] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+:root[data-night] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.6) contrast(0.9) saturate(0.4);
+}
+:root[data-scheme="dark"] .leaflet-container { background: rgb(var(--md-surface-container)); }
+:root[data-night] body { background-image: none; }
+
+/* Animations: reduced (from Settings), same as the system's reduce-motion option. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+}
+:root[data-motion="reduced"] .reveal,
+:root[data-motion="reduced"] .reveal-stagger > * { opacity: 1; transform: none; }
+:root[data-motion="reduced"] .drop-fill { transform: translateY(var(--drop-top)); }
+:root[data-motion="reduced"] .ecg { stroke-dashoffset: 0; }
+:root[data-motion="reduced"] .ring-progress { stroke-dashoffset: var(--ring-offset); }
+
+/* Blood effects off (from Settings): no drops, cells, glows or heartbeat line. */
+:root[data-effects="off"] .falling-drop,
+:root[data-effects="off"] .blood-cell,
+:root[data-effects="off"] .blood-drip,
+:root[data-effects="off"] .blob,
+:root[data-effects="off"] .ecg,
+:root[data-effects="off"] .bubble,
+:root[data-motion="reduced"] .falling-drop,
+:root[data-motion="reduced"] .blood-cell,
+:root[data-motion="reduced"] .blood-drip { display: none; }
+
+/* Settings page details. */
+.theme-card { transition: transform 300ms var(--ease-emph), box-shadow 300ms var(--ease-emph), border-color 300ms; }
+.theme-card:hover { transform: translateY(-3px); }
+.theme-card[aria-checked="true"] { box-shadow: 0 0 0 3px rgb(var(--md-primary)), 0 12px 30px rgb(0 0 0 / 0.12); }
+.check-pop { animation: scale-in 360ms var(--ease-emph-decel) both; }
+.seg-thumb { transition: transform 420ms var(--ease-emph), width 420ms var(--ease-emph); }
+.sun-moon { transition: transform 600ms var(--ease-emph); }
+.sun-moon:hover { transform: rotate(40deg) scale(1.08); }
+
+/* A thin bar sweeps across the top each time the page changes. */
+.route-bar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, rgb(var(--md-primary)), rgb(var(--md-primary) / 0.4));
+  pointer-events: none;
+  animation: route-bar 700ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+@keyframes route-bar {
+  0% { transform: scaleX(0); opacity: 1; }
+  70% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* Page titles get a short accent line that draws in. */
+.page-accent {
+  display: block;
+  width: 48px;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: rgb(var(--md-primary));
+  transform-origin: left;
+  animation: grow-x 700ms var(--ease-emph-decel) 150ms both;
+}
+
+/* Crimson Night polish: deeper card shadows and a crimson focus ring. */
+:root[data-theme="crimson"] .lift:hover { box-shadow: 0 14px 34px rgb(120 10 30 / 0.16); }
+:root[data-theme="crimson"] :focus-visible { outline: 2px solid rgb(var(--md-primary)); outline-offset: 2px; }
+
+/* ================================================================ layout: rounded frame + side menus
+   Tablets and desktop: the page sits on a rounded sheet with a margin all round, beside a
+   floating side menu. data-menu on <html> picks the menu: rail (compact), sidebar (wide)
+   or glass (wide, frosted over soft colour). Phones: floating dock + drawer. */
+@property --nav-w { syntax: "<length>"; inherits: true; initial-value: 96px; }
+
+:root { --frame-gap: 16px; --frame-r: 28px; }
+:root[data-theme="crimson"] { --frame-r: 32px; }
+
+/* Phone dock */
+.dock {
+  position: fixed; z-index: 40;
+  left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  height: 72px; padding: 8px; gap: 4px; display: flex;
+  border-radius: 28px;
+  background: rgb(var(--md-surface-container-lowest) / 0.92);
+  backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.16), 0 0 0 1px rgb(var(--md-outline-variant) / 0.45);
+  animation: dock-in 600ms var(--ease-emph-decel) both;
+}
+@keyframes dock-in { from { transform: translateY(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+.dock-item {
+  flex: 1; min-width: 0; border-radius: 22px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: rgb(var(--md-on-surface-variant));
+  transition: background-color 300ms var(--ease-emph), color 300ms var(--ease-emph), transform 150ms;
+}
+.dock-item:active { transform: scale(0.92); }
+.dock-item[aria-current="page"] {
+  background: rgb(var(--md-primary)); color: rgb(var(--md-on-primary));
+  box-shadow: 0 6px 16px rgb(var(--md-primary) / 0.35);
+  animation: scale-in 300ms var(--ease-emph-decel) both;
+}
+
+/* Phone drawer */
+.drawer-scrim { animation: enter-fade 250ms ease both; }
+.drawer-panel { border-radius: 32px; animation: drawer-in 450ms var(--ease-emph-decel) both; }
+@keyframes drawer-in { from { transform: translateX(-105%); } to { transform: none; } }
+.drawer-item {
+  display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 18px;
+  border-radius: 999px; font-weight: 600; font-size: 0.95rem;
+  transition: background-color 250ms var(--ease-emph);
+}
+.drawer-item:not([aria-current]):not(.bg-primary):hover { background: rgb(var(--md-on-surface) / 0.08); }
+
+.glass-bg { display: none; }
+
+@media (min-width: 768px) {
+  :root { --nav-w: 96px; --nav-space: calc(var(--nav-w) + var(--frame-gap) * 2); transition: --nav-w 450ms var(--ease-emph); }
+  :root[data-menu="sidebar"], :root[data-menu="glass"] { --nav-w: 272px; }
+
+  html body { background-color: rgb(var(--md-surface-container)); background-image: none; }
+
+  .app-topbar { padding-left: var(--nav-space); padding-right: var(--frame-gap); background: rgb(var(--md-surface-container) / 0.85); border-color: transparent; }
+  :root[data-menu="sidebar"] .topbar-title, :root[data-menu="glass"] .topbar-title { visibility: hidden; }
+
+  .app-sheet {
+    display: block;
+    margin: 0 var(--frame-gap) var(--frame-gap) var(--nav-space);
+    min-height: calc(100dvh - 80px - var(--frame-gap));
+    border-radius: var(--frame-r);
+    background: rgb(var(--md-surface));
+    background-image: radial-gradient(ellipse 80% 320px at 50% -120px, rgb(var(--md-primary-container) / 0.55), transparent);
+    background-repeat: no-repeat;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 30px rgb(0 0 0 / 0.07);
+    overflow: clip;
+  }
+  :root[data-night] .app-sheet { background-image: none; box-shadow: 0 0 0 1px rgb(var(--md-outline-variant) / 0.5); }
+
+  /* Side menu, shared */
+  .side-nav {
+    position: fixed; z-index: 50;
+    left: var(--frame-gap); top: var(--frame-gap); bottom: var(--frame-gap); width: var(--nav-w);
+    flex-direction: column; align-items: stretch; gap: 6px;
+    padding: 18px 10px 12px;
+    border-radius: var(--frame-r);
+    background: rgb(var(--md-surface-container-lowest));
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 30px rgb(0 0 0 / 0.08);
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+    animation: snav-in 650ms var(--ease-emph-decel) both;
+  }
+  @keyframes snav-in { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .snav-head { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 8px; }
+  .snav-brand { display: none; }
+  .snav-toggle {
+    display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px;
+    color: rgb(var(--md-on-surface-variant)); border: 1px solid rgb(var(--md-outline-variant) / 0.7);
+  }
+  .snav-new {
+    display: grid; place-items: center; align-self: center; width: 56px; height: 56px; margin: 4px 0 10px;
+    border-radius: 18px; background: rgb(var(--md-primary-container)); color: rgb(var(--md-on-primary-container));
+    box-shadow: 0 4px 14px rgb(var(--md-primary) / 0.2); transition: transform 200ms var(--ease-emph), box-shadow 200ms;
+  }
+  .snav-new:hover { transform: translateY(-2px) rotate(-4deg); box-shadow: 0 8px 20px rgb(var(--md-primary) / 0.3); }
+  .snav-new .snav-label { display: none; }
+  .snav-section { display: none; }
+  .snav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0;
+    color: rgb(var(--md-on-surface-variant)); border-radius: 18px;
+  }
+  .snav-icon { position: relative; display: grid; place-items: center; width: 60px; height: 36px; border-radius: 999px; transition: background-color 200ms; }
+  .snav-item:hover .snav-icon { background: rgb(var(--md-on-surface) / 0.08); }
+  .snav-pill { position: absolute; inset: 0; border-radius: 999px; background: rgb(var(--md-secondary-container)); }
+  .snav-item[aria-current="page"] { color: rgb(var(--md-on-secondary-container)); }
+  .snav-item[aria-current="page"] .snav-label { color: rgb(var(--md-on-surface)); font-weight: 700; }
+  .snav-label { font-size: 0.78rem; font-weight: 600; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .snav-user { display: flex; justify-content: center; padding: 6px; margin-top: 6px; border-radius: 20px; }
+  .snav-user .snav-label { display: none; }
+
+  /* Wide: sidebar and glass */
+  :root[data-menu="sidebar"] .side-nav, :root[data-menu="glass"] .side-nav { padding: 20px 14px 14px; gap: 4px; }
+  :root[data-menu="sidebar"] .snav-head, :root[data-menu="glass"] .snav-head { flex-direction: row; padding: 0 6px 16px; }
+  :root[data-menu="sidebar"] .snav-brand, :root[data-menu="glass"] .snav-brand { display: block; flex: 1; min-width: 0; white-space: nowrap; animation: enter-fade 400ms 150ms both; }
+  :root[data-menu="sidebar"] .snav-new, :root[data-menu="glass"] .snav-new {
+    display: flex; align-self: stretch; width: auto; height: 52px; gap: 12px; padding: 0 18px; justify-content: flex-start; font-weight: 700;
+  }
+  :root[data-menu="sidebar"] .snav-new:hover, :root[data-menu="glass"] .snav-new:hover { transform: translateY(-2px); }
+  :root[data-menu="sidebar"] .snav-new .snav-label, :root[data-menu="glass"] .snav-new .snav-label { display: inline; font-size: 0.95rem; }
+  :root[data-menu="sidebar"] .snav-section, :root[data-menu="glass"] .snav-section {
+    display: block; margin: 12px 16px 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    color: rgb(var(--md-on-surface-variant) / 0.8); white-space: nowrap;
+  }
+  :root[data-menu="sidebar"] .snav-item, :root[data-menu="glass"] .snav-item {
+    flex-direction: row; gap: 14px; height: 50px; padding: 0 16px; flex-shrink: 0;
+    transition: background-color 250ms var(--ease-emph), color 250ms, box-shadow 250ms, transform 200ms var(--ease-emph);
+  }
+  :root[data-menu="sidebar"] .snav-item:hover, :root[data-menu="glass"] .snav-item:hover { background: rgb(var(--md-on-surface) / 0.07); transform: translateX(3px); }
+  :root[data-menu="sidebar"] .snav-icon, :root[data-menu="glass"] .snav-icon { width: 26px; height: 26px; background: none !important; }
+  :root[data-menu="sidebar"] .snav-pill, :root[data-menu="glass"] .snav-pill { display: none; }
+  :root[data-menu="sidebar"] .snav-label, :root[data-menu="glass"] .snav-label { font-size: 0.95rem; text-align: left; white-space: nowrap; animation: enter-fade 350ms 120ms both; }
+  :root[data-menu="sidebar"] .snav-item[aria-current="page"] {
+    background: rgb(var(--md-secondary-container)); animation: scale-in 300ms var(--ease-emph-decel) both;
+  }
+  :root[data-menu="sidebar"] .snav-user, :root[data-menu="glass"] .snav-user {
+    justify-content: flex-start; align-items: center; gap: 12px; padding: 10px; background: rgb(var(--md-surface-container));
+  }
+  :root[data-menu="sidebar"] .snav-user .snav-label, :root[data-menu="glass"] .snav-user .snav-label { display: block; }
+
+  /* Crimson Night: the sidebar becomes the dark wine panel with a glowing crimson pill. */
+  :root[data-theme="crimson"][data-menu="sidebar"] .snav-item[aria-current="page"] {
+    background: rgb(var(--md-primary)); color: rgb(var(--md-on-primary));
+    box-shadow: 0 8px 22px rgb(var(--md-primary) / 0.38);
+  }
+  :root[data-theme="crimson"][data-menu="sidebar"] .snav-item[aria-current="page"] .snav-label { color: rgb(var(--md-on-primary)); }
+  :root[data-theme="crimson"][data-menu="sidebar"] .snav-new { background: rgb(var(--md-primary)); color: rgb(var(--md-on-primary)); }
+
+  /* Glass */
+  :root[data-menu="glass"] .glass-bg {
+    display: block; position: fixed; inset: -15%; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 18%, rgb(var(--md-primary) / 0.55), transparent 32%),
+      radial-gradient(circle at 82% 30%, rgb(var(--md-tertiary) / 0.45), transparent 34%),
+      radial-gradient(circle at 50% 92%, rgb(var(--md-error) / 0.35), transparent 36%);
+    filter: blur(40px);
+    animation: glass-drift 24s ease-in-out infinite alternate;
+  }
+  @keyframes glass-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(2%, -2%, 0) scale(1.06); } }
+  :root[data-menu="glass"] .app-topbar { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root[data-menu="glass"] .side-nav,
+  :root[data-menu="glass"] .app-sheet {
+    background-color: rgb(var(--md-surface) / 0.62);
+    backdrop-filter: blur(28px) saturate(150%); -webkit-backdrop-filter: blur(28px) saturate(150%);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.28);
+  }
+  :root[data-menu="glass"] .app-sheet { background-color: rgb(var(--md-surface) / 0.74); background-image: none; }
+  :root[data-menu="glass"][data-scheme="dark"] .side-nav,
+  :root[data-menu="glass"][data-scheme="dark"] .app-sheet { box-shadow: 0 20px 50px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px rgb(255 255 255 / 0.08); }
+  :root[data-menu="glass"] .snav-item[aria-current="page"] {
+    background: rgb(var(--md-surface-container-lowest)); color: rgb(var(--md-primary));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); animation: scale-in 300ms var(--ease-emph-decel) both;
+  }
+  :root[data-menu="glass"] .snav-user { background: rgb(var(--md-surface-container-lowest) / 0.5); }
+  :root[data-menu="glass"] .snav-new { background: rgb(var(--md-primary)); color: rgb(var(--md-on-primary)); }
+  :root[data-menu="glass"][data-night] .glass-bg { opacity: 0.45; }
+}
+
+/* Menu style picker in Settings */
+.menu-card { transition: transform 300ms var(--ease-emph), box-shadow 300ms var(--ease-emph); }
+.menu-card:hover { transform: translateY(-3px); }
+.menu-card[aria-checked="true"] { box-shadow: 0 0 0 3px rgb(var(--md-primary)), 0 12px 30px rgb(0 0 0 / 0.12); }
+
+:root[data-motion="reduced"] .side-nav, :root[data-motion="reduced"] .dock, :root[data-motion="reduced"] .glass-bg { animation: none; }
+:root[data-motion="reduced"] { transition: none; }
+
+/* ================================================================ assistant acting on the page
+   A cursor glides to each control, a ring highlights it, a caption says what it's doing. */
+.agent-layer { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; opacity: 0; transition: opacity 300ms ease; }
+.agent-layer.on { opacity: 1; }
+.agent-cursor {
+  position: absolute; left: 0; top: 0; width: 30px; height: 30px;
+  transition-property: transform; transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.35));
+}
+.agent-cursor > svg { transition: transform 150ms ease; transform-origin: 4px 3px; }
+.agent-cursor.press > svg { transform: scale(0.8); }
+.agent-badge {
+  position: absolute; left: 20px; top: 20px; display: grid; place-items: center;
+  width: 20px; height: 20px; border-radius: 999px; border: 2px solid #fff;
+  background: rgb(var(--md-primary)); box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  animation: agent-beat 1.2s ease-in-out infinite;
+}
+@keyframes agent-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } }
+.agent-caption {
+  position: absolute; left: 0; top: 0; max-width: 260px; padding: 7px 12px;
+  border-radius: 14px; background: rgb(var(--md-inverse-surface)); color: rgb(var(--md-inverse-on-surface));
+  font-size: 0.85rem; font-weight: 600; line-height: 1.3; box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  opacity: 0; transition-property: transform, opacity; transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+.agent-caption.on { opacity: 1; }
+/* Guide: "your turn" - the cursor bobs and the caption turns to the accent colour. */
+.agent-cursor.guide > svg { animation: agent-bob 0.9s ease-in-out infinite; }
+@keyframes agent-bob { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-5px, -6px); } }
+.agent-caption.guide { background: rgb(var(--md-primary)); color: rgb(var(--md-on-primary)); }
+.agent-ring {
+  position: absolute; left: 0; top: 0; border-radius: 16px; opacity: 0;
+  border: 3px solid rgb(var(--md-primary)); box-shadow: 0 0 0 6px rgb(var(--md-primary) / 0.18), 0 0 24px rgb(var(--md-primary) / 0.35);
+  transition: opacity 200ms;
+}
+.agent-ring.on { opacity: 1; animation: agent-ring 1.4s ease-in-out infinite; }
+@keyframes agent-ring { 0%, 100% { box-shadow: 0 0 0 6px rgb(var(--md-primary) / 0.18), 0 0 24px rgb(var(--md-primary) / 0.35); } 50% { box-shadow: 0 0 0 10px rgb(var(--md-primary) / 0.08), 0 0 32px rgb(var(--md-primary) / 0.45); } }
+.agent-ripple {
+  position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 999px;
+  background: rgb(var(--md-primary) / 0.45); animation: agent-ripple 650ms ease-out forwards;
+}
+@keyframes agent-ripple { to { transform: scale(4.5); opacity: 0; } }
+
+/* The chat while the assistant works: a small pill with the current step and Stop. */
+.agent-pill { animation: agent-pill-in 400ms cubic-bezier(0.05, 0.7, 0.1, 1) both; }
+@keyframes agent-pill-in { from { transform: translate(-50%, 140%); } to { transform: translate(-50%, 0); } }
+.step-spin { animation: spin 0.9s linear infinite; }
+
+:root[data-motion="reduced"] .agent-badge, :root[data-motion="reduced"] .agent-ring.on { animation: none; }
