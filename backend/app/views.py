@@ -1,12 +1,13 @@
 """Turns database rows into API responses. Privacy rules live here."""
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .agents import intake
 from .models import BloodRequest, DonorProfile, OutreachAttempt, RequestEvent, RequestStatus, User
+from .rules import get_rules
 
 
 def iso(dt: datetime | None) -> str | None:
@@ -21,12 +22,20 @@ def user_view(u: User) -> dict:
         "role": u.role,
         "phone": u.phone,
         "phone_verified": u.phone_verified,
+        "email_alerts": u.email_alerts,
+        "created_at": iso(u.created_at),
         "is_donor": u.donor_profile is not None,
     }
 
 
 def donor_view(p: DonorProfile) -> dict:
+    cooldown = get_rules()["cooldown_days"]
+    next_ok = p.last_donation_date + timedelta(days=cooldown) if p.last_donation_date else None
     return {
+        "cooldown_days": cooldown,
+        "next_eligible_date": next_ok.isoformat() if next_ok else None,
+        "eligible_now": next_ok is None or next_ok <= date.today(),
+        "name": p.user.name if p.user else "",
         "blood_group": p.blood_group,
         "lat": p.lat,
         "lng": p.lng,

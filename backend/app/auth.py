@@ -30,7 +30,7 @@ class AuthError(Exception):
     pass
 
 
-def create_dev_token(email: str, name: str, role: str, settings: Settings, minutes: int = 60 * 24) -> str:
+def create_dev_token(email: str, name: str, role: str, settings: Settings, minutes: int = 60 * 24 * 30) -> str:
     now = utcnow()
     payload = {
         "iss": DEV_ISSUER,

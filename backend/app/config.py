@@ -24,7 +24,9 @@ class Settings(BaseSettings):
 
     # LLM
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.8-flash"
+    # Read-aloud voice for when the browser has none for the language (often Bangla on Windows).
+    gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
 
     # Notifications
     # Email every in-app notification as well (real-time alerts in the user's inbox).
