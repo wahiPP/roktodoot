@@ -13,6 +13,8 @@ export interface User {
   phone: string | null;
   phone_verified: boolean;
   is_donor: boolean;
+  email_alerts?: boolean;
+  created_at?: string;
 }
 
 export interface Bilingual { en: string; bn: string }
@@ -61,6 +63,10 @@ export interface DonorProfile {
   label: string;
   contacted_count: number;
   accepted_count: number;
+  name?: string;
+  cooldown_days?: number;
+  next_eligible_date?: string | null;
+  eligible_now?: boolean;
 }
 
 export interface InboxItem {

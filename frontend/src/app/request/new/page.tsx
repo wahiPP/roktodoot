@@ -76,14 +76,14 @@ function NewRequest() {
 
   if (!ready)
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 pt-8 md:px-8">
+      <div className="mx-auto w-full max-w-2xl px-5 pt-10 sm:px-8 md:px-12">
         <p className="mb-3 text-body-l text-on-surface-variant">Reading your message…</p>
         <LinearProgress value={60} />
       </div>
     );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 md:px-8 md:pt-8">
+    <div className="mx-auto w-full max-w-3xl px-5 pb-12 pt-6 sm:px-8 md:px-12 md:pt-10">
       <PageTitle supporting={t("checkHint")}>{t("checkDetails")}</PageTitle>
       {req?.raw_text && (
         <div className="mb-6 flex gap-3 rounded-md bg-surface-container p-4">

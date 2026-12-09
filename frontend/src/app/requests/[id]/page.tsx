@@ -95,7 +95,7 @@ function RequestPage() {
   if (error && !req) return <p className="p-6 text-body-l text-error">{error}</p>;
   if (!req)
     return (
-      <div className="lg:grid lg:h-[calc(100dvh-64px)] lg:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="lg:grid lg:h-[calc(100dvh-96px)] lg:grid-cols-[minmax(0,1fr)_440px]">
         <div className="skeleton h-[50vh] rounded-none lg:h-full" />
         <div className="space-y-4 p-6">
           <div className="skeleton h-40 rounded-md" />
@@ -269,11 +269,11 @@ function RequestPage() {
   );
 
   if (!showMap) {
-    return <div className="mx-auto w-full max-w-2xl px-4 py-6 md:px-6 md:py-8">{panel}</div>;
+    return <div className="mx-auto w-full max-w-2xl px-5 py-8 sm:px-8 md:py-10">{panel}</div>;
   }
 
   return (
-    <div className="lg:grid lg:h-[calc(100dvh-64px)] lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_480px]">
+    <div className="lg:grid lg:h-[calc(100dvh-96px)] lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_480px]">
       <section
         className="anim-fade relative h-[62vh] min-h-[340px] overflow-hidden md:h-[68vh] lg:h-full"
         aria-label="Live escalation map"
@@ -323,7 +323,7 @@ function RequestPage() {
         </span>
       </section>
 
-      <aside className="anim-sheet relative z-10 -mt-7 rounded-t-xl bg-surface px-4 pb-6 pt-3 shadow-[0_-4px_16px_rgb(0_0_0/0.12)] md:px-6 lg:mt-0 lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-outline-variant/60 lg:pt-6 lg:shadow-none thin-scroll">
+      <aside className="anim-sheet relative z-10 -mt-7 rounded-t-xl bg-surface px-5 pb-28 pt-3 shadow-[0_-4px_16px_rgb(0_0_0/0.12)] md:px-8 lg:mt-0 lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-outline-variant/60 lg:pt-6 lg:shadow-none thin-scroll">
         <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-on-surface-variant/40 lg:hidden" aria-hidden />
         <div className="mx-auto max-w-2xl">{panel}</div>
       </aside>

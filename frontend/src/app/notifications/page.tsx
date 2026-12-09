@@ -33,7 +33,7 @@ function Notifications() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4 md:px-8 md:pt-8">
+    <div className="mx-auto w-full max-w-3xl px-5 pb-12 pt-6 sm:px-8 md:px-12 md:pt-10">
       <PageTitle>{t("alerts")}</PageTitle>
       {items?.length === 0 && (
         <Card variant="outlined" className="anim-scale flex flex-col items-center p-10 text-center">

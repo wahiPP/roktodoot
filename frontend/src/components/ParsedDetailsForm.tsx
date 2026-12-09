@@ -100,20 +100,20 @@ export function ParsedDetailsForm({ request, hospitals, submitLabel, busy, onSub
         </p>
       )}
 
-      <fieldset>
+      <fieldset data-agent="request.group">
         <legend className="text-title-s text-on-surface">{t("bloodGroup")}</legend>
         <GroupPicker name="blood_group" value={v.blood_group} onChange={(g) => setV({ ...v, blood_group: g })} error={err("blood_group")} />
       </fieldset>
 
       <div className="grid grid-cols-2 gap-4">
-        <TextField label={t("bags")} type="number" min={1} max={10} value={v.units} onChange={set("units")} error={err("units") && "Required"} />
-        <SelectField label={t("urgency")} value={v.urgency} onChange={set("urgency")}>
+        <TextField data-agent="request.units" label={t("bags")} type="number" min={1} max={10} value={v.units} onChange={set("units")} error={err("units") && "Required"} />
+        <SelectField data-agent="request.urgency" label={t("urgency")} value={v.urgency} onChange={set("urgency")}>
           <option value="normal">{t("normal")}</option>
           <option value="critical">{t("critical")}</option>
         </SelectField>
       </div>
 
-      <SelectField label={t("hospital")} value={v.hospital_id} onChange={set("hospital_id")} error={err("hospital_id") && "Choose the hospital"}>
+      <SelectField data-agent="request.hospital" label={t("hospital")} value={v.hospital_id} onChange={set("hospital_id")} error={err("hospital_id") && "Choose the hospital"}>
         <option value="">{request?.hospital_name && !request.hospital_id ? `${request.hospital_name} (not on our list)` : "Choose a hospital"}</option>
         {hospitals.map((h) => (
           <option key={h.id} value={h.id}>
@@ -122,9 +122,10 @@ export function ParsedDetailsForm({ request, hospitals, submitLabel, busy, onSub
         ))}
       </SelectField>
 
-      <TextField label={t("neededBy")} type="datetime-local" value={v.needed_by} onChange={set("needed_by")} />
+      <TextField data-agent="request.needed_by" label={t("neededBy")} type="datetime-local" value={v.needed_by} onChange={set("needed_by")} />
 
       <TextField
+        data-agent="request.phone"
         label={t("contactPhone")}
         type="tel"
         inputMode="tel"
@@ -135,7 +136,7 @@ export function ParsedDetailsForm({ request, hospitals, submitLabel, busy, onSub
         supporting="Shared with a donor only after they say yes"
       />
 
-      <Button type="submit" size="lg" icon="send" full disabled={busy}>
+      <Button data-agent="request.submit" type="submit" size="lg" icon="send" full disabled={busy}>
         {submitLabel}
       </Button>
     </form>

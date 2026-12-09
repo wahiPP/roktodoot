@@ -10,6 +10,8 @@ import { useState } from "react";
 export default function Template({ children }: { children: React.ReactNode }) {
   const [done, setDone] = useState(false);
   return (
+    <>
+    <span aria-hidden className="route-bar" />
     <div
       className={done ? undefined : "anim-enter"}
       onAnimationEnd={(e) => {
@@ -18,5 +20,6 @@ export default function Template({ children }: { children: React.ReactNode }) {
     >
       {children}
     </div>
+    </>
   );
 }
