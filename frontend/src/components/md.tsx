@@ -9,6 +9,8 @@
 import Link from "next/link";
 import {
   useEffect,
+  useRef,
+  useState,
   useId,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
@@ -40,7 +42,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = "filled", icon, size = "md", href, full, className = "", children, ...rest }: ButtonProps) {
-  const cls = `state-layer inline-flex items-center justify-center gap-2 rounded-full font-medium transition-shadow duration-200
+  const cls = `state-layer press inline-flex items-center justify-center gap-2 rounded-full font-medium
     disabled:pointer-events-none disabled:bg-on-surface/[0.12] disabled:text-on-surface/[0.38] disabled:shadow-none disabled:border-on-surface/[0.12]
     ${size === "lg" ? "h-14 px-8 text-title-m" : "h-10 px-6 text-label-l"} ${variant === "text" ? "" : ""} ${full ? "w-full" : ""}
     ${BUTTON[variant]} ${icon && variant !== "text" ? (size === "lg" ? "pl-6" : "pl-4") : ""} ${className}`;
@@ -82,7 +84,7 @@ export function Fab({ icon, label, href }: { icon: IconName; label: string; href
   return (
     <Link
       href={href}
-      className="state-layer fixed bottom-24 right-4 z-30 inline-flex h-14 items-center gap-3 rounded-lg bg-primary-container pl-4 pr-5 text-label-l text-on-primary-container shadow-elev-3 md:bottom-6 md:right-6"
+      className="state-layer press anim-scale fixed bottom-24 right-4 z-30 inline-flex h-14 items-center gap-3 rounded-lg bg-primary-container pl-4 pr-5 text-label-l text-on-primary-container shadow-elev-3 md:bottom-6 md:right-6"
     >
       <Icon name={icon} />
       {label}
@@ -215,7 +217,7 @@ export function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`state-layer inline-flex h-8 max-w-full items-center gap-2 rounded-sm px-3 text-label-l ${
+      className={`state-layer press inline-flex h-8 max-w-full items-center gap-2 rounded-sm px-3 text-label-l transition-colors duration-200 ${
         selected ? "bg-secondary-container text-on-secondary-container" : "border border-outline-variant text-on-surface-variant"
       } ${icon || selected ? "pl-2" : ""} ${className}`}
     >
@@ -310,7 +312,7 @@ export function Snackbar({ message, onClose }: { message: string; onClose: () =>
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xs bg-inverse-surface py-1 pl-4 pr-1 text-body-m text-inverse-on-surface shadow-elev-3 md:bottom-6"
+      className="anim-sheet fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xs bg-inverse-surface py-1 pl-4 pr-1 text-body-m text-inverse-on-surface shadow-elev-3 md:bottom-6"
     >
       <span className="flex-1 py-2.5">{message}</span>
       <button onClick={onClose} aria-label="Dismiss" className="state-layer grid h-10 w-10 place-items-center rounded-full">
@@ -324,9 +326,32 @@ export function Snackbar({ message, onClose }: { message: string; onClose: () =>
 
 export function PageTitle({ children, supporting }: { children: ReactNode; supporting?: ReactNode }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-headline-m text-on-surface">{children}</h1>
+    <div className="mb-6 anim-enter">
+      <h1 className="text-headline-m text-on-surface md:text-headline-l">{children}</h1>
       {supporting && <p className="mt-1 text-body-l text-on-surface-variant">{supporting}</p>}
     </div>
   );
+}
+
+// ---------------------------------------------------------------- animated number
+
+/** Counts up to the value when it first appears or changes. */
+export function AnimatedNumber({ value, duration = 700 }: { value: number; duration?: number }) {
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / duration);
+      const eased = 1 - Math.pow(1 - k, 3);
+      setShown(Math.round(a + (value - a) * eased));
+      if (k < 1) raf = requestAnimationFrame(step);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+  return <>{shown}</>;
 }

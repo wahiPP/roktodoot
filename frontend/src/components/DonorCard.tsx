@@ -18,7 +18,7 @@ interface Props {
 export function DonorCard({ item, busy, onRespond }: Props) {
   const { t, lang } = useLang();
   return (
-    <Card variant="elevated" className="p-4">
+    <Card variant="elevated" className="lift flex h-full flex-col p-5">
       <div className="flex items-start gap-4">
         <BloodTag group={item.blood_group} size="lg" />
         <div className="min-w-0 flex-1">
@@ -41,7 +41,7 @@ export function DonorCard({ item, busy, onRespond }: Props) {
         </div>
       </div>
       {onRespond && (
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-auto flex justify-end gap-2 pt-5">
           <Button variant="outlined" disabled={busy} onClick={() => onRespond(false)}>
             {t("decline")}
           </Button>

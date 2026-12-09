@@ -27,20 +27,20 @@ export function RingsDiagram({ lang = "en" }: { lang?: Lang }) {
   ];
   return (
     <div className="grid gap-4">
-      <svg viewBox="0 0 240 240" className="mx-auto w-48" role="img" aria-label="Search rings at 5, 10 and 25 km around the hospital">
-        <circle cx="120" cy="120" r="110" className="fill-none stroke-primary" strokeWidth="1.5" strokeDasharray="5 5" opacity="0.4" />
-        <circle cx="120" cy="120" r="70" className="fill-none stroke-primary" strokeWidth="1.5" strokeDasharray="5 5" opacity="0.6" />
+      <svg viewBox="0 0 240 240" className="mx-auto w-52 lg:w-60" role="img" aria-label="Search rings at 5, 10 and 25 km around the hospital">
+        <circle cx="120" cy="120" r="110" className="donor-dot fill-none stroke-primary" style={{ animationDelay: "500ms" }} strokeWidth="1.5" strokeDasharray="5 5" opacity="0.4" />
+        <circle cx="120" cy="120" r="70" className="donor-dot fill-none stroke-primary" style={{ animationDelay: "300ms" }} strokeWidth="1.5" strokeDasharray="5 5" opacity="0.6" />
         <circle cx="120" cy="120" r="34" className="ring-active fill-primary/10 stroke-primary" strokeWidth="3" />
         {dots.map(([x, y, c], i) => (
-          <circle key={i} cx={x} cy={y} r="5.5" className={`${c} stroke-surface`} strokeWidth="2" />
+          <circle key={i} cx={x} cy={y} r="5.5" className={`donor-dot ${c} stroke-surface`} style={{ animationDelay: `${600 + i * 70}ms` }} strokeWidth="2" />
         ))}
         <rect x="108" y="108" width="24" height="24" rx="8" className="fill-primary" />
         <path d="M120 113v14M113 120h14" className="stroke-on-primary" strokeWidth="3" />
       </svg>
-      <ul className="divide-y divide-outline-variant">
+      <ul className="stagger divide-y divide-outline-variant">
         {TEXT[lang].map((s, i) => (
-          <li key={s.ring} className="flex gap-4 py-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-container text-on-primary-container">
+          <li key={s.ring} className="group flex gap-4 py-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-container text-on-primary-container transition-transform duration-300 group-hover:scale-110">
               <Icon name={ICONS[i]} size={20} />
             </span>
             <span>
