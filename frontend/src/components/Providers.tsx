@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, getToken, setToken } from "@/lib/api";
+import { api, getToken, setToken, setTokenRefresher } from "@/lib/api";
 import { translate, type Lang, type MsgKey } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import type { User } from "@/lib/types";
@@ -65,16 +65,36 @@ export function Providers({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-    // Keep the backend token in step with the Supabase session (Google login).
+    // Sign in once: the Google (Supabase) session is kept in this browser and refreshed
+    // automatically, and our token follows it, so a reload or a new day keeps you signed in.
     const sb = supabase();
-    const sub = sb?.auth.onAuthStateChange((_event, session) => {
-      if (session?.access_token) {
-        setToken(session.access_token);
-        refresh();
-      }
-    });
-    refresh();
-    return () => sub?.data.subscription.unsubscribe();
+    let sub: ReturnType<NonNullable<typeof sb>["auth"]["onAuthStateChange"]> | undefined;
+    if (sb) {
+      setTokenRefresher(async () => {
+        const { data } = await sb.auth.refreshSession();
+        return data.session?.access_token ?? null;
+      });
+      sub = sb.auth.onAuthStateChange((event, session) => {
+        if (session?.access_token && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION")) {
+          const changed = session.access_token !== getToken();
+          setToken(session.access_token);
+          if (changed && event !== "TOKEN_REFRESHED") refresh();
+        }
+      });
+      // getSession() refreshes an expired session before we ask the backend who we are.
+      sb.auth
+        .getSession()
+        .then(({ data }) => {
+          if (data.session?.access_token) setToken(data.session.access_token);
+        })
+        .finally(refresh);
+    } else {
+      refresh();
+    }
+    return () => {
+      sub?.data.subscription.unsubscribe();
+      setTokenRefresher(null);
+    };
   }, [refresh]);
 
   useEffect(() => {

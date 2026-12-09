@@ -29,16 +29,34 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Set by the auth provider: gets a fresh token when the old one has expired
+ * (Google sign-in tokens last an hour; Supabase refreshes them in the background).
+ */
+let tokenRefresher: (() => Promise<string | null>) | null = null;
+export function setTokenRefresher(fn: (() => Promise<string | null>) | null) {
+  tokenRefresher = fn;
+}
+
 export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
-  const token = getToken();
-  const res = await fetch(API_URL + path, {
-    method: options.method || "GET",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  const send = (token: string | null) =>
+    fetch(API_URL + path, {
+      method: options.method || "GET",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  let res = await send(getToken());
+  if (res.status === 401 && tokenRefresher) {
+    // Expired sign-in: refresh once and retry, so people stay signed in.
+    const fresh = await tokenRefresher().catch(() => null);
+    if (fresh) {
+      setToken(fresh);
+      res = await send(fresh);
+    }
+  }
   const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
   if (!res.ok) {
     let detail = data?.detail ?? res.statusText;
@@ -50,4 +68,24 @@ export async function api<T = unknown>(path: string, options: { method?: string;
 
 export function wsUrl(path: string): string {
   return API_URL.replace(/^http/, "ws") + path;
+}
+
+/** POST and get a file back (for read-aloud audio). */
+export async function apiBlob(path: string, body: unknown): Promise<Blob> {
+  const send = (token: string | null) =>
+    fetch(API_URL + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+  let res = await send(getToken());
+  if (res.status === 401 && tokenRefresher) {
+    const fresh = await tokenRefresher().catch(() => null);
+    if (fresh) {
+      setToken(fresh);
+      res = await send(fresh);
+    }
+  }
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  return res.blob();
 }
