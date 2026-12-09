@@ -19,10 +19,12 @@ def get_me(user: User = Depends(get_current_user)):
 @router.patch("")
 def update_me(body: MeUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if body.name is not None:
-        user.name = body.name
+        user.name = body.name.strip() or user.name
     if body.phone is not None and body.phone != user.phone:
         user.phone = body.phone
         user.phone_verified = False
+    if body.email_alerts is not None:
+        user.email_alerts = body.email_alerts
     db.commit()
     return user_view(user)
 

@@ -29,8 +29,9 @@ class DevLogin(BaseModel):
 
 
 class MeUpdate(BaseModel):
-    name: str | None = Field(default=None, max_length=120)
+    name: str | None = Field(default=None, min_length=1, max_length=120)
     phone: Phone = None
+    email_alerts: bool | None = None
 
 
 class PhoneVerify(BaseModel):
