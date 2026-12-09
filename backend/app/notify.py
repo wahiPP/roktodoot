@@ -57,14 +57,26 @@ TEMPLATES = {
 }
 
 
+# Friendly words for request statuses in messages ("is now FULFILLED" read like code).
+STATUS_WORDS = {
+    "HELD": {"en": "being checked by a volunteer", "bn": "স্বেচ্ছাসেবকের যাচাইয়ের অপেক্ষায়"},
+    "FULFILLED": {"en": "complete: the blood was received", "bn": "সম্পন্ন: রক্ত পাওয়া গেছে"},
+    "CANCELLED": {"en": "cancelled", "bn": "বাতিল"},
+    "EXPIRED": {"en": "closed after 24 hours", "bn": "২৪ ঘণ্টা পর বন্ধ"},
+}
+
+
 def render(type_: str, **kw) -> dict:
     t = TEMPLATES.get(type_)
     if not t:
         return {"en": type_, "bn": type_}
     out = {}
     for lang, text in t.items():
+        args = dict(kw)
+        if "status" in args and args["status"] in STATUS_WORDS:
+            args["status"] = STATUS_WORDS[args["status"]][lang]
         try:
-            out[lang] = text.format(**kw)
+            out[lang] = text.format(**args)
         except KeyError:
             out[lang] = text
     return out
@@ -109,7 +121,8 @@ def notify(db: Session, user: User, type_: str, email: bool | None = None, sms: 
     db.add(n)
     if email is None:
         email = get_settings().email_notifications
-    if email and user.email:
+    # The person can turn email copies off in Settings; the welcome email always goes.
+    if email and user.email and (user.email_alerts is not False or type_ == "welcome"):
         subject = _subject(type_, data)
         send_email(user.email, subject, text["en"] + "\n\n" + text["bn"], email_html(subject, text, _link(type_, data)))
     if sms and user.phone:
@@ -118,17 +131,21 @@ def notify(db: Session, user: User, type_: str, email: bool | None = None, sms: 
 
 
 def email_html(title: str, text: dict, link: str) -> str:
-    """A small branded HTML email with the message in English and Bangla."""
+    """A small branded HTML email with the message in English and Bangla.
+
+    The subject line already says what the email is about, so the body does not repeat
+    it as a heading (that read as the same sentence twice). `title` is only used as the
+    HTML document title.
+    """
     e = html.escape
     return f"""<!doctype html>
-<html><body style="margin:0;background:#FFF8F7;font-family:Roboto,Arial,sans-serif;color:#231918">
+<html><head><title>{e(title)}</title></head><body style="margin:0;background:#FFF8F7;font-family:Roboto,Arial,sans-serif;color:#231918">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #F1DEDC">
 <tr><td style="background:#B3261E;padding:20px 24px;color:#ffffff;font-size:20px;font-weight:bold">RoktoDoot &middot; রক্তদূত</td></tr>
 <tr><td style="padding:24px">
-<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3">{e(title)}</h1>
-<p style="margin:0 0 12px;font-size:16px;line-height:1.5">{e(text["en"])}</p>
+<p style="margin:0 0 12px;font-size:17px;line-height:1.5">{e(text["en"])}</p>
 <p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:#534341">{e(text["bn"])}</p>
 <a href="{e(link)}" style="display:inline-block;background:#B3261E;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold">Open RoktoDoot</a>
 </td></tr>
