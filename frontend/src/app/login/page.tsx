@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { BloodCells, BloodDrop, FallingDrops, HeartbeatLine } from "@/components/Blood";
 import { Icon } from "@/components/Icon";
 import { Button, Card, TextField } from "@/components/md";
 import { Logo } from "@/components/Nav";
@@ -56,8 +57,12 @@ function LoginInner() {
   }
 
   return (
-    <div className="grid min-h-[calc(100dvh-64px-96px)] grid-cols-1 md:min-h-[calc(100dvh-64px)] lg:grid-cols-2">
+    <div className="grid min-h-[calc(100dvh-80px-100px)] grid-cols-1 md:min-h-[calc(100dvh-96px)] lg:grid-cols-2">
       <section className="relative hidden overflow-hidden bg-gradient-to-br from-primary to-[#5f1510] p-12 text-on-primary lg:flex lg:flex-col lg:justify-end">
+        <BloodCells count={9} />
+        <FallingDrops count={8} className="text-on-primary/50" />
+        <BloodDrop size={110} level={80} className="absolute right-14 top-16" />
+        <HeartbeatLine className="absolute inset-x-0 bottom-28 text-on-primary/50" />
         <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -right-24 -top-24 w-[640px] opacity-25">
           {[50, 100, 150, 195].map((r, i) => (
             <circle key={r} cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={i ? "6 8" : undefined} className="donor-dot" style={{ animationDelay: `${150 + i * 160}ms` }} />
@@ -72,7 +77,7 @@ function LoginInner() {
           <p className="mt-4 text-body-l opacity-90">Sign in to ask for blood, follow the search live, or help as a donor.</p>
         </div>
       </section>
-      <div className="flex items-start justify-center px-4 py-6 md:items-center md:py-12">
+      <div className="flex items-start justify-center px-5 py-8 md:items-center md:py-12">
       <Card variant="elevated" className="anim-scale w-full max-w-md p-6 sm:p-8">
         <div className="flex flex-col items-center text-center">
           <span className="anim-float"><Logo size={56} /></span>

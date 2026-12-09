@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BloodDrop, FallingDrops, HeartbeatLine } from "@/components/Blood";
 import { Icon, type IconName } from "@/components/Icon";
 import { Button, Card, Chip, TextArea } from "@/components/md";
 import { useAuth, useLang } from "@/components/Providers";
@@ -86,9 +87,9 @@ export default function Home() {
         ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-4 md:px-8 md:pt-8">
+    <div className="mx-auto w-full max-w-7xl px-5 pb-12 pt-6 sm:px-8 md:px-12 md:pt-10">
       <div className="stagger grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Card variant="filled" className="relative isolate overflow-hidden bg-primary-container p-6 text-on-primary-container sm:p-10">
+        <Card variant="filled" className="hero-panel relative isolate overflow-hidden bg-primary-container p-6 text-on-primary-container sm:p-10">
           <span aria-hidden className="blob -left-16 -top-20 h-64 w-64 bg-surface-container-lowest" />
           <span aria-hidden className="blob -bottom-24 left-1/3 h-72 w-72 bg-primary/25 [animation-delay:-5s]" />
           <span aria-hidden className="blob -right-10 top-10 h-56 w-56 bg-tertiary-container [animation-delay:-9s]" />
@@ -97,6 +98,9 @@ export default function Home() {
               <circle key={r} cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={i ? "6 8" : undefined} className="donor-dot" style={{ animationDelay: `${200 + i * 180}ms` }} />
             ))}
           </svg>
+          <FallingDrops count={10} className="text-primary/40" />
+          <BloodDrop size={92} level={68} className="pointer-events-none absolute right-6 top-6 hidden sm:block lg:right-10 lg:top-10" />
+          <HeartbeatLine className="pointer-events-none absolute inset-x-0 bottom-3 text-primary/40" />
           <form onSubmit={submit} className="relative">
             <span className="inline-flex items-center gap-2 rounded-full bg-surface-container-lowest/60 px-3 py-1 text-label-l backdrop-blur">
               <span className="relative flex h-2 w-2">
@@ -114,10 +118,10 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setText(typed.full)}
-              className="mt-6 flex min-h-6 max-w-full items-center gap-2 text-left text-body-m text-on-primary-container/80 transition-colors hover:text-on-primary-container"
+              className="mt-6 flex min-h-12 max-w-full items-start gap-2 text-left text-body-m sm:min-h-6 text-on-primary-container/80 transition-colors hover:text-on-primary-container"
             >
               <Icon name="edit" size={16} className="shrink-0" />
-              <span className="truncate">
+              <span className="min-w-0 break-words">
                 {lang === "bn" ? "যেমন: " : "Try: "}
                 <span className="font-medium">{typed.text}</span>
                 <span aria-hidden className="ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 animate-pulse bg-current" />
@@ -142,7 +146,7 @@ export default function Home() {
               ))}
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-2">
-              <Button type="submit" size="lg" icon="search" disabled={busy || !text.trim()} className={`shadow-elev-1 ${text.trim() && !busy ? "shine" : ""}`}>
+              <Button type="submit" size="lg" icon="search" disabled={busy || !text.trim()} className={`shadow-elev-1 ${text.trim() && !busy ? "shine glow" : ""}`}>
                 {busy ? "…" : t("findDonors")}
               </Button>
               <Button variant="text" href={user ? "/request/new?form=1" : "/login?next=/request/new%3Fform%3D1"}>
@@ -177,9 +181,15 @@ export default function Home() {
         <span className="anim-heartbeat grid h-12 w-12 place-items-center rounded-full bg-success text-on-success">
           <Icon name="favorite" />
         </span>
-        <p className="min-w-[200px] flex-1 text-title-m font-normal text-on-surface">{t("donorPitch")}</p>
+        <p className="min-w-[200px] flex-1 text-title-m font-normal text-on-surface">
+          {user?.is_donor
+            ? lang === "bn"
+              ? "আপনি একজন রক্তদাতা। ধন্যবাদ! প্রোফাইলে আপনার প্রস্তুতি দেখুন।"
+              : "You're a registered donor. Thank you! See when you can give next."
+            : t("donorPitch")}
+        </p>
         <Button variant="success" icon="person" href={user ? "/donor" : "/login?next=/donor"}>
-          {t("beDonor")}
+          {user?.is_donor ? (lang === "bn" ? "আমার প্রোফাইল" : "My donor profile") : t("beDonor")}
         </Button>
       </Card>
 

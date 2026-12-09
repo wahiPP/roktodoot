@@ -44,7 +44,7 @@ function Inbox() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-4 md:px-8 md:pt-8">
+    <div className="mx-auto w-full max-w-7xl px-5 pb-12 pt-6 sm:px-8 md:px-12 md:pt-10">
       <div className="flex items-start justify-between gap-2">
         <PageTitle>{t("inbox")}</PageTitle>
         <Button variant="text" icon="person" href="/donor">

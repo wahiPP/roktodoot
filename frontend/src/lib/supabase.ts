@@ -8,6 +8,10 @@ let client: SupabaseClient | null = null;
 /** Returns the Supabase client, or null when Google login is not configured. */
 export function supabase(): SupabaseClient | null {
   if (!url || !anon) return null;
-  if (!client) client = createClient(url, anon);
+  if (!client)
+    client = createClient(url, anon, {
+      // Keep people signed in: store the session and refresh it before it expires.
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
   return client;
 }
