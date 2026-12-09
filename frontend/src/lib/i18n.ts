@@ -14,6 +14,8 @@ const dict = {
   beDonor: { en: "Register as a donor", bn: "রক্তদাতা হিসেবে নিবন্ধন" },
   navHome: { en: "Home", bn: "হোম" },
   navDonate: { en: "Donate", bn: "রক্তদান" },
+  navInbox: { en: "Inbox", bn: "ইনবক্স" },
+  navProfile: { en: "Profile", bn: "প্রোফাইল" },
   myRequests: { en: "Requests", bn: "অনুরোধ" },
   inbox: { en: "Donor inbox", bn: "রক্তদাতার ইনবক্স" },
   profile: { en: "Donor profile", bn: "রক্তদাতার প্রোফাইল" },
@@ -95,3 +97,16 @@ export const STATUS_TEXT: Record<string, Record<Lang, string>> = {
   CANCELLED: { en: "Cancelled", bn: "বাতিল" },
   EXPIRED: { en: "Closed after 24 hours", bn: "২৪ ঘণ্টা পর বন্ধ" },
 };
+
+let reverse: Map<string, string> | null = null;
+/** The same words in the other language, when they come from this dictionary ("Find donors" ↔ "রক্তদাতা খুঁজুন"). */
+export function otherLanguage(text: string): string | undefined {
+  if (!reverse) {
+    reverse = new Map();
+    for (const v of Object.values(dict) as { en: string; bn: string }[]) {
+      reverse.set(v.en.trim().toLowerCase(), v.bn);
+      reverse.set(v.bn.trim().toLowerCase(), v.en);
+    }
+  }
+  return reverse.get(text.trim().toLowerCase());
+}
