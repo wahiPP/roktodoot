@@ -35,6 +35,8 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="user")  # user | admin
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Email copies of alerts (Settings). In-app alerts are always kept.
+    email_alerts: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     donor_profile: Mapped["DonorProfile | None"] = relationship(back_populates="user", uselist=False)

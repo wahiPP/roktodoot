@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -42,6 +42,24 @@ def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(bind=engine)
+    _add_missing_columns()
+
+
+# Columns added after the first release. create_all() makes new tables but never changes
+# existing ones, so older databases (a local SQLite file, Supabase) get them added here.
+_LATER_COLUMNS = {"users": {"email_alerts": "BOOLEAN NOT NULL DEFAULT TRUE"}}
+
+
+def _add_missing_columns() -> None:
+    insp = inspect(engine)
+    for table, cols in _LATER_COLUMNS.items():
+        if not insp.has_table(table):
+            continue
+        have = {c["name"] for c in insp.get_columns(table)}
+        for name, ddl in cols.items():
+            if name not in have:
+                with engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
 def get_db() -> Iterator[Session]:
