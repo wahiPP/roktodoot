@@ -23,11 +23,12 @@ export function BloodTag({ group, size = "md" }: { group: string | null; size?: 
   const { abo, rh } = splitGroup(group);
   return (
     <span
-      className={`inline-grid shrink-0 place-items-center bg-primary-container font-medium text-on-primary-container ${SIZE[size]}`}
+      className={`relative inline-grid shrink-0 place-items-center overflow-hidden bg-gradient-to-br from-primary-container to-primary/20 font-medium text-on-primary-container shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] ${SIZE[size]}`}
       aria-label={`Blood group ${abo} ${rh === "+" ? "positive" : "negative"}`}
       data-abo={abo}
     >
-      <span aria-hidden="true">
+      <span aria-hidden className="absolute -bottom-3 -right-2 h-8 w-8 rounded-full bg-primary/10" />
+      <span aria-hidden="true" className="relative">
         {abo}
         {rh === "+" ? "+" : "−"}
       </span>
