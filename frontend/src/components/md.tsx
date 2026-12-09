@@ -84,7 +84,7 @@ export function Fab({ icon, label, href }: { icon: IconName; label: string; href
   return (
     <Link
       href={href}
-      className="state-layer press anim-scale fixed bottom-24 right-4 z-30 inline-flex h-14 items-center gap-3 rounded-lg bg-primary-container pl-4 pr-5 text-label-l text-on-primary-container shadow-elev-3 md:bottom-6 md:right-6"
+      className="state-layer press anim-scale fixed bottom-[180px] right-4 z-30 inline-flex h-14 items-center gap-3 rounded-lg bg-primary-container pl-4 pr-5 text-label-l text-on-primary-container shadow-elev-3 md:bottom-6 md:right-6"
     >
       <Icon name={icon} />
       {label}
@@ -217,21 +217,22 @@ export function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`state-layer press inline-flex h-8 max-w-full items-center gap-2 rounded-sm px-3 text-label-l transition-colors duration-200 ${
+      className={`state-layer press inline-flex min-h-8 max-w-full items-center gap-2 rounded-sm px-3 py-1 text-left text-label-l transition-colors duration-200 ${
         selected ? "bg-secondary-container text-on-secondary-container" : "border border-outline-variant text-on-surface-variant"
       } ${icon || selected ? "pl-2" : ""} ${className}`}
     >
       {selected ? <Icon name="check" size={18} /> : icon ? <Icon name={icon} size={18} className="text-primary" /> : null}
-      <span className="min-w-0 truncate">{children}</span>
+      <span className="min-w-0 break-words">{children}</span>
     </button>
   );
 }
 
 // ---------------------------------------------------------------- switch
 
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({ checked, onChange, label, agent }: { checked: boolean; onChange: (v: boolean) => void; label: string; agent?: string }) {
   return (
     <button
+      data-agent={agent}
       role="switch"
       aria-checked={checked}
       aria-label={label}
@@ -272,7 +273,7 @@ export function ListItem({
     <>
       {leading && <span className="shrink-0">{leading}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-body-l text-on-surface">{headline}</span>
+        <span className="block whitespace-normal break-words text-body-l text-on-surface">{headline}</span>
         {supporting && <span className="block text-body-m text-on-surface-variant">{supporting}</span>}
       </span>
       {trailing && <span className="shrink-0 text-label-s text-on-surface-variant">{trailing}</span>}
@@ -314,7 +315,7 @@ export function Snackbar({ message, onClose }: { message: string; onClose: () =>
       role="status"
       className="anim-sheet fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xs bg-inverse-surface py-1 pl-4 pr-1 text-body-m text-inverse-on-surface shadow-elev-3 md:bottom-6"
     >
-      <span className="flex-1 py-2.5">{message}</span>
+      <span className="flex-1 break-words py-2.5">{message}</span>
       <button onClick={onClose} aria-label="Dismiss" className="state-layer grid h-10 w-10 place-items-center rounded-full">
         <Icon name="close" size={20} />
       </button>
@@ -328,6 +329,7 @@ export function PageTitle({ children, supporting }: { children: ReactNode; suppo
   return (
     <div className="mb-6 anim-enter">
       <h1 className="text-headline-m text-on-surface md:text-headline-l">{children}</h1>
+      <span aria-hidden className="page-accent" />
       {supporting && <p className="mt-1 text-body-l text-on-surface-variant">{supporting}</p>}
     </div>
   );
