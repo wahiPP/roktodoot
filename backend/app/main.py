@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .db import init_db
-from .routers import admin, auth_routes, dev, donors, me, misc, requests, ws
+from .routers import admin, auth_routes, chat, dev, donors, me, misc, requests, ws
 from .worker import worker_loop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -43,7 +43,16 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    for r in (misc.router, auth_routes.router, me.router, donors.router, requests.router, admin.router, ws.router):
+    for r in (
+        misc.router,
+        auth_routes.router,
+        me.router,
+        donors.router,
+        requests.router,
+        admin.router,
+        chat.router,
+        ws.router,
+    ):
         app.include_router(r)
     if settings.dev_login_enabled:
         app.include_router(dev.router)

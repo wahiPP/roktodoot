@@ -108,6 +108,16 @@ Every alert in the app is also emailed straight away, and new users get a welcom
 
 Emails go out on a background thread, so a slow mail server never holds up the agents. The seeded demo accounts (`@demo.roktodoot.org`) are never emailed. Gmail allows about 500 emails a day from a personal account, which is enough for a demo. Set `EMAIL_NOTIFICATIONS=false` to keep alerts in the app only.
 
+## Assistant (chat)
+
+The red chat button opens the RoktoDoot assistant (`POST /chat`, `backend/app/agents/chat.py`). Write in English, Bangla or Banglish and it acts for you:
+
+- "Dhaka Medical e O+ lagbe 2 bag": starts a request, asks for anything missing, and contacts donors after you say yes
+- "I want to become a donor" / "আমি রক্তদাতা হতে চাই": builds your donor profile step by step (uses your location if you allow it) and saves it after you agree
+- "status of my request", "pause donating", "nearest blood bank", "who can give to A+?", "when can I donate again?"
+
+With `GEMINI_API_KEY` set, Gemini understands the message (checked against a fixed schema); without it, a rule-based step does the same job. The agent itself never acts on the LLM's say-so: every action runs through the same code as the app's pages, and anything that contacts donors or saves a profile is confirmed first.
+
 ## Map: area names and current location
 
 On the donor page, tapping the map fills in the area name (looked up from OpenStreetMap's Nominatim service through `GET /geo/reverse`, cached by the backend). "Use my location" moves the pin to the device's location, and a new donor's location is picked automatically if the browser allows it.
@@ -133,6 +143,7 @@ On the donor page, tapping the map fills in the area name (looked up from OpenSt
 | `POST /requests/{id}/respond`, `/fulfil`, `/cancel` | Donor answer, donation confirmed, cancel |
 | `GET /admin/requests?status=HELD`, `POST /admin/requests/{id}/decision`, `GET /admin/requests/{id}/events`, `GET /admin/stats` | Admin review, audit log, analytics |
 | `GET /geo/reverse?lat=&lng=&lang=` | Area name for a point on the map |
+| `POST /chat` | Assistant: one message in, reply and actions out |
 | `POST /dev/requests/{id}/skip-wave`, `/simulate` | Demo helpers (development only) |
 
 ## Team
