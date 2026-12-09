@@ -1,33 +1,136 @@
-# RoktoDoot
+# RoktoDoot (রক্তদূত)
 
-An agent-based emergency blood coordination system for Bangladesh.
-CSE327 Software Engineering project, North South University.
+**An Agent-Based Emergency Blood Coordination System for Bangladesh**  
+*CSE327 Software Engineering Project — North South University*
 
-A family types a request in Bangla, English or Banglish ("Dhaka Medical e O+ lagbe, 2 bag, aj raate"). Five cooperating agents understand it, check whether it looks genuine, find eligible donors nearby, contact them in widening waves, fall back to blood banks, and follow up after the donation. The family watches the search on a live map.
+RoktoDoot coordinates urgent blood donations by turning free-text or voice requests in **Bangla, English, or Banglish** (*"Dhaka Medical e O+ lagbe, 2 bag, aj raate"*) into verified, geo-targeted donor outreach. Cooperating agents score request authenticity, rank eligible donors, contact them in widening geographic waves, fall back to nearby blood banks if needed, send real-time Gmail and in-app alerts, and stream progress on a live escalation map.
 
-> RoktoDoot coordinates volunteers. It is not a medical device and gives no medical advice. All donors, phone numbers and blood banks in the demo data are simulated.
+> **Disclaimer:** RoktoDoot coordinates volunteer donors. It is not a medical device and provides no medical advice. All donors, phone numbers, and blood banks in the seeded demo dataset are simulated.
 
-## What is in this repository
+---
 
+## System Architecture
+
+```mermaid
+flowchart TB
+  subgraph Client["Presentation Layer (Next.js 14 PWA)"]
+    UI["Pages: Home, Request, Donor, Admin, Settings"]
+    MAP["Live Escalation Map (Leaflet + WebSocket)"]
+    BOT["Floating AI ChatBot + Voice + AgentDriver"]
+  end
+
+  subgraph Server["Application & Agent Layer (FastAPI)"]
+    API["REST API + JWKS Auth + Rate Limiting"]
+    WS["WebSocket Stream (1.5s snapshots)"]
+    AGENTS["7 Agents: Intake, Trust, Matching, Outreach, Follow-up, Chat, UI"]
+    WORKER["Background Worker (Wave Deadlines & Cooldowns)"]
+    SPEECH["Speech Service (Edge TTS + Gemini TTS Fallback)"]
+  end
+
+  subgraph Data["Data & External Services"]
+    DB[("Supabase PostgreSQL / SQLite")]
+    AUTH["Supabase Auth (Google OAuth 2.0)"]
+    LLM["Google Gemini API (NLU Only)"]
+    MAIL["Gmail SMTP / Resend (HTML Emails)"]
+    OSM["OpenStreetMap & Nominatim"]
+  end
+
+  UI & BOT -->|HTTPS| API
+  MAP -->|WSS| WS
+  API --> AGENTS & SPEECH
+  WORKER --> AGENTS
+  AGENTS & WS --> DB
+  API -.Verify JWT.-> AUTH
+  AGENTS -.Schema-Validated NLU.-> LLM
+  AGENTS --> MAIL
+  API -.Cached Geocode.-> OSM
 ```
-backend/    FastAPI + SQLAlchemy + LangGraph   (Python 3.11+)
-  app/agents/   intake, trust, matching, outreach, followup, orchestrator
-  app/routers/  REST API and WebSocket
-  app/rules.json  compatibility, cooldown, ranking weights, waves, trust thresholds
-  tests/        pytest (117 tests, ~92% coverage, runs on SQLite and PostgreSQL)
-frontend/   Next.js 14 + TypeScript + Tailwind + Leaflet (PWA)
-  src/__tests__/  Vitest component tests
-  e2e/            Playwright end-to-end test
-docs/       architecture, interface design, parser accuracy, demo script, updates
-.github/workflows/ci.yml   lint + tests on every PR, SQLite and PostgreSQL
+
+---
+
+## Request Lifecycle & Wave Escalation
+
+```mermaid
+flowchart LR
+  REQ["Text / Form / Voice"] --> INTAKE["Intake Agent<br/>(Parse & Confirm)"]
+  INTAKE --> TRUST{"Trust Agent<br/>Score 0-100"}
+  TRUST -->|"< 30"| REJ["REJECTED"]
+  TRUST -->|"30-59"| HELD["HELD<br/>(Admin Review)"]
+  HELD -->|Approve| W1
+  HELD -->|Reject| REJ
+  TRUST -->|">= 60"| W1["Wave 1 (5 km)<br/>Top 5 Donors"]
+  W1 -->|Timeout / Decline| W2["Wave 2 (10 km)<br/>Next 15 Donors"]
+  W2 -->|Timeout / Decline| W3["Wave 3 (25 km)<br/>All Eligible"]
+  W3 -->|Timeout / Decline| BANK["Blood Bank Fallback"]
+  W1 & W2 & W3 & BANK -->|Donor Accepts| ACC["ACCEPTED<br/>(Contact Revealed)"]
+  ACC -->|Confirm Donation| FUL["FULFILLED<br/>(120-Day Cooldown)"]
 ```
 
-## Run it locally
+---
 
-You need Python 3.11+ and Node 20+.
+## Key Features
 
-**Backend**
+- **Multilingual Intake & AI ChatBot (`POST /chat`):** Understands Bangla, English, and Banglish via Gemini (`gemini-3.8-flash`) with deterministic rule fallback (`rule_parser.py`). The floating ChatBot can create requests, onboard donors step-by-step, check status, and visibly drive/fill forms on screen (`ui.py` + `agentDriver.ts`).
+- **Voice Input & Neural Read-Aloud (`POST /chat/speak`):** Supports voice input via Web Speech API and natural Bangla (`bn-BD-NabanitaNeural`) / English (`en-US-JennyNeural`) read-aloud via **Microsoft Edge Neural TTS** with Gemini TTS fallback.
+- **Live Escalation Map (`WS /ws/requests/{id}`):** Interactive Leaflet + OpenStreetMap view showing widening search rings, countdown timer, anonymized donor dots (~1 km rounding), event timeline, and acceptance confetti.
+- **GPS Donor Onboarding (`GET /geo/reverse`):** *"Use my location"* GPS pin and cached OpenStreetMap Nominatim reverse geocoding to auto-fill area names.
+- **Real-Time Email & In-App Alerts:** Asynchronous bilingual HTML emails via Gmail SMTP (or Resend) plus automatic Welcome Emails on first sign-in, respecting each user's `email_alerts` preference.
+- **Settings & Themes (`/settings`):** Light, Dark, and High-Contrast themes, font scaling, reduced motion, assistant autonomy modes (`auto` / `ask` / `guide` / `manual`), and instant English/Bangla switching.
+- **Federated Auth & Admin Moderation (`/admin`):** Google OAuth 2.0 via Supabase (verified with JWKS), trust score gauge, held-request queue, audit logs (`request_events`), and analytics.
 
+---
+
+## The Cooperating Agents
+
+| Agent | Module | Responsibility | Technique |
+|---|---|---|---|
+| **Intake** | `agents/intake.py`, `rule_parser.py` | Extracts blood group, units, hospital, deadline, urgency, and phone; asks follow-ups | Gemini + Pydantic `LLMParse`; rule-based fallback |
+| **Trust** | `agents/trust.py` | Scores requests `0–100` to publish (`>=60`), hold (`30–59`), or reject (`<30`) | Weighted rules in `rules.json` + explanation |
+| **Matching** | `agents/matching.py` | Filters by compatibility, 120-day cooldown, availability, opt-out, and 3/week cap; ranks donors | Bounding-box SQL, haversine distance, weighted score |
+| **Outreach** | `agents/outreach.py`, `orchestrator.py` | Contacts donors in widening waves, escalates on timeout/decline, lists blood banks | LangGraph + restart-safe DB worker |
+| **Follow-up** | `agents/followup.py` | Confirms donation, starts cooldown, sends thanks & eligibility reminders, expires at 24h | Background worker + bilingual templates |
+| **Chat** | `agents/chat.py` | Multi-turn assistant for requests, donor onboarding, status, pause, blood banks, and Q&A | Fast-path rules (`<4 ms`) + cached Gemini NLU |
+| **UI Planner** | `agents/ui.py` | Generates visible step-by-step browser actions for form filling and navigation | `ui.py` + `agentDriver.ts` |
+
+> **Design Principle:** The LLM is used strictly for language understanding and fallback TTS. Every eligibility, ranking, trust threshold, and wave escalation decision is deterministic in `backend/app/rules.json`.
+
+---
+
+## Repository Structure
+
+```text
+backend/
+  app/
+    agents/        intake, trust, matching, outreach, followup, chat, ui, orchestrator
+    routers/       auth_routes, me, donors, requests, admin, chat, ws, misc, dev
+    rules.json     compatibility matrix, cooldown, ranking weights, waves, trust thresholds
+    speech.py      Edge TTS neural voices + Gemini TTS fallback
+    notify.py      in-app alerts + Gmail SMTP / Resend bilingual HTML emails
+  tests/           149 pytest tests (agents, parser accuracy, auth, API, email/geo, chat/UI)
+frontend/
+  src/
+    app/           /, /login, /request/new, /requests, /requests/[id], /donor, /donor/inbox, /admin, /notifications, /settings
+    components/    ChatBot, EscalationMap, LocationPicker, Nav, SettingsSync, Material 3 UI
+    lib/           api, agentDriver, i18n, settings, supabase, types, useRequestMap
+  src/__tests__/   Vitest component tests
+  e2e/             Playwright end-to-end tests
+docs/              architecture, design, parser-accuracy, demo-script, updates
+start.sh / stop.sh One-command macOS/Linux dev launcher
+```
+
+---
+
+## Run It Locally
+
+### Quick Start (macOS / Linux)
+After completing the initial setup below, start both servers together with:
+```bash
+./start.sh    # Press Ctrl+C to stop, or run ./stop.sh
+```
+
+### Manual Setup (Python 3.11+ & Node 20+)
+
+**1. Backend**
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
@@ -36,120 +139,62 @@ cp .env.example .env
 python -m app.seed            # 16 Dhaka hospitals, 6 blood banks, 200 simulated donors
 uvicorn app.main:app --reload
 ```
+API docs: <http://localhost:8000/docs> *(Set `SECONDS_PER_MINUTE=3` in `backend/.env` for fast 30-second demo waves.)*
 
-API docs: http://localhost:8000/docs
-
-For demos, set `SECONDS_PER_MINUTE=3` in `.env` so a 10-minute wave lasts 30 seconds.
-
-**Frontend**
-
+**2. Frontend**
 ```bash
 cd frontend
 npm install
 cp .env.example .env.local
 npm run dev
 ```
+Open <http://localhost:3000>. Without Supabase keys, `/login` provides a **Demo login** (`requester@demo.roktodoot.org`, `admin@demo.roktodoot.org`, `donor001@demo.roktodoot.org` … `donor200@…`).
 
-Open http://localhost:3000. With no Supabase keys set, the login page offers a demo login. Seeded accounts:
+**Docker:** `docker compose up --build` starts PostgreSQL, FastAPI, and Next.js together.
 
-| Email | Role |
-|---|---|
-| `requester@demo.roktodoot.org` | requester with a verified phone |
-| `admin@demo.roktodoot.org` | admin (tick "Sign in as admin") |
-| `donor001@demo.roktodoot.org` … `donor200@…` | donors |
+---
 
-**Or with Docker:** `docker compose up --build` starts PostgreSQL, the API and the web app.
+## Optional Integrations
 
-## The five agents
+- **Google Login (Supabase):** Enable Google under **Authentication → Providers** in Supabase (`https://<project>.supabase.co/auth/v1/callback`), add `http://localhost:3000/auth/callback` to Redirect URLs, and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_URL`, and `ADMIN_EMAILS`.
+- **Email Alerts (Gmail SMTP):** Enable 2-Step Verification on the sender Gmail account, create an App Password at <https://myaccount.google.com/apppasswords>, and set `SMTP_USER` and `SMTP_PASSWORD` in `backend/.env` (`@demo.roktodoot.org` accounts are skipped).
 
-| Agent | File | What it does | Technique |
-|---|---|---|---|
-| Intake | `agents/intake.py`, `agents/rule_parser.py` | Turns free text into blood group, units, hospital, deadline, urgency and phone. Asks a follow-up question when something is missing. | Gemini with a Pydantic schema when `GEMINI_API_KEY` is set; the rule-based parser otherwise, or whenever the LLM fails |
-| Trust | `agents/trust.py` | Scores the request 0 to 100 and publishes (≥60), holds for an admin (30 to 59) or rejects (<30). Writes a note explaining why. | Weighted rules |
-| Matching | `agents/matching.py` | Filters donors by compatibility, cooldown, availability, opt-out, radius and weekly contact cap, then ranks them. | Bounding-box SQL query, haversine distance, weighted score |
-| Outreach and Escalation | `agents/outreach.py`, `agents/orchestrator.py`, `worker.py` | Contacts donors in waves (5 km, 10 km, 25 km), escalates on timeout or when everyone declines, then lists blood banks. Only one donor can win an accept. | LangGraph graphs, database-backed worker (restart-safe) |
-| Follow-up | `agents/followup.py` | Confirms the donation, starts the donor's cooldown, thanks them, reminds them when they can donate again, expires requests after 24 hours. | Background jobs, Bangla and English templates |
-
-The LLM is only used for language. Every decision about who to contact, when and in what order is made by rules in `rules.json`, so it can be tested and explained. Every agent step is stored in `request_events`, which is both the audit log and the map timeline.
+---
 
 ## Tests
 
 ```bash
-cd backend && pytest --cov=app                   # 117 tests
-TEST_DATABASE_URL=postgresql://user:pass@localhost/roktodoot_test pytest   # same tests on PostgreSQL
+cd backend && pytest --cov=app                                        # 149 tests
+TEST_DATABASE_URL=postgresql://user:pass@localhost/roktodoot_test pytest
 
-cd frontend && npm test                          # Vitest component tests
-npm run test:e2e                                 # Playwright; needs both servers running
+cd frontend && npm test                                               # Vitest component tests
+npm run test:e2e                                                      # Playwright E2E
 ```
 
-What is covered:
+---
 
-- **Agents:** compatibility matrix, cooldown, readiness, ranking formula, trust thresholds, wave sizes and timeouts, early escalation, bank fallback, accept race, restart safety, expiry, reminders
-- **Parser:** 60 messages in Bangla, English and Banglish (40 dev, 20 held back). A message counts only if every field is right. See [docs/parser-accuracy.md](docs/parser-accuracy.md)
-- **LLM path:** recorded responses, invalid output, network failure, caching. No API quota is used in tests
-- **API:** the full flow, permissions, validation, rate limiting, admin review, data deletion, WebSocket
-- **Privacy:** donor contact hidden until acceptance; map has no names, no phone numbers and positions rounded to ~1 km
-- **Login security:** valid, expired, wrong-key and wrong-audience tokens; Supabase HS256 and ES256 (JWKS); dev login forced off in production
+## API Overview
 
-## Google login (Supabase)
-
-1. Create a Supabase project. In **Authentication → Providers**, enable Google and paste the OAuth client ID and secret from Google Cloud Console. Add `http://localhost:3000/auth/callback` (and your Vercel URL) as redirect URLs.
-2. Frontend `.env.local`: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-3. Backend `.env`: `SUPABASE_URL` (tokens are checked against the project's JWKS). Older projects that still sign with HS256 also need `SUPABASE_JWT_SECRET`.
-4. Put admin emails in `ADMIN_EMAILS`.
-
-## Email alerts (Gmail)
-
-Every alert in the app is also emailed straight away, and new users get a welcome email the first time they sign in. Until email is set up, the backend prints `[email mock]` lines instead.
-
-1. On the Gmail account that will send the alerts, turn on 2-Step Verification.
-2. Create an App Password at <https://myaccount.google.com/apppasswords>.
-3. In `backend/.env`, set `SMTP_USER=youraccount@gmail.com` and `SMTP_PASSWORD=` the 16-character app password, then restart the backend.
-
-Emails go out on a background thread, so a slow mail server never holds up the agents. The seeded demo accounts (`@demo.roktodoot.org`) are never emailed. Gmail allows about 500 emails a day from a personal account, which is enough for a demo. Set `EMAIL_NOTIFICATIONS=false` to keep alerts in the app only.
-
-## Assistant (chat)
-
-The red chat button opens the RoktoDoot assistant (`POST /chat`, `backend/app/agents/chat.py`). Write in English, Bangla or Banglish and it acts for you:
-
-- "Dhaka Medical e O+ lagbe 2 bag": starts a request, asks for anything missing, and contacts donors after you say yes
-- "I want to become a donor" / "আমি রক্তদাতা হতে চাই": builds your donor profile step by step (uses your location if you allow it) and saves it after you agree
-- "status of my request", "pause donating", "nearest blood bank", "who can give to A+?", "when can I donate again?"
-
-With `GEMINI_API_KEY` set, Gemini understands the message (checked against a fixed schema); without it, a rule-based step does the same job. The agent itself never acts on the LLM's say-so: every action runs through the same code as the app's pages, and anything that contacts donors or saves a profile is confirmed first.
-
-## Map: area names and current location
-
-On the donor page, tapping the map fills in the area name (looked up from OpenStreetMap's Nominatim service through `GET /geo/reverse`, cached by the backend). "Use my location" moves the pin to the device's location, and a new donor's location is picked automatically if the browser allows it.
-
-## Deploy
-
-- **Database:** Supabase PostgreSQL. Use its connection string as `DATABASE_URL`.
-- **Backend:** Render, using `render.yaml`. Set `ENV=production`, which switches off dev login and the demo endpoints.
-- **Frontend:** Vercel, root directory `frontend`, with `NEXT_PUBLIC_API_URL` pointing at the Render URL.
-- Free Render instances sleep after inactivity and the worker sleeps with them. Open the site a few minutes before a demo, or add an uptime monitor on `/health`.
-
-## API overview
-
-| Method and path | Purpose |
+| Method and Path | Purpose |
 |---|---|
-| `POST /auth/dev-login` | Demo login (development only) |
-| `GET/PATCH /me`, `POST /me/phone/verify` | Profile and demo phone verification (code `123456`) |
-| `POST /donors`, `GET /donors/me`, `PATCH /donors/me/availability`, `DELETE /donors/me` | Donor profile, pause, opt out and delete |
-| `GET /donors/inbox` | Requests this donor can answer (no family contact shown) |
-| `POST /requests`, `PATCH /requests/{id}`, `POST /requests/{id}/confirm` | Create from text or form, edit, confirm |
-| `GET /requests/{id}`, `GET /requests/mine` | Request details (donor contact only after acceptance) |
-| `GET /requests/{id}/map`, `WS /ws/requests/{id}?token=` | Live escalation map |
-| `POST /requests/{id}/respond`, `/fulfil`, `/cancel` | Donor answer, donation confirmed, cancel |
-| `GET /admin/requests?status=HELD`, `POST /admin/requests/{id}/decision`, `GET /admin/requests/{id}/events`, `GET /admin/stats` | Admin review, audit log, analytics |
-| `GET /geo/reverse?lat=&lng=&lang=` | Area name for a point on the map |
-| `POST /chat` | Assistant: one message in, reply and actions out |
-| `POST /dev/requests/{id}/skip-wave`, `/simulate` | Demo helpers (development only) |
+| `POST /auth/dev-login`, `GET /auth/config` | Demo login (development only) & auth config |
+| `GET/PATCH /me`, `POST /me/phone/verify` | Profile, `email_alerts` toggle & demo phone verification (`123456`) |
+| `POST/GET/DELETE /donors`, `/donors/me`, `/availability` | Donor profile, pause/resume, opt out & delete |
+| `GET /donors/inbox` | Open requests this donor can answer (phone hidden until accept) |
+| `POST /requests`, `PATCH /requests/{id}`, `/confirm` | Create from text/form, edit parsed details, confirm |
+| `GET /requests/{id}`, `GET /requests/mine` | Request details (donor phone revealed only after accept) |
+| `GET /requests/{id}/map`, `WS /ws/requests/{id}?token=` | Live escalation map snapshot & WebSocket stream |
+| `POST /requests/{id}/respond`, `/fulfil`, `/cancel` | Donor accept/decline, donation confirmed, cancel |
+| `GET /admin/requests?status=HELD`, `/decision`, `/events`, `/stats` | Admin moderation, audit log, analytics |
+| `GET /geo/reverse?lat=&lng=&lang=` | Cached OpenStreetMap Nominatim area lookup |
+| `POST /chat`, `POST /chat/speak` | AI ChatBot assistant & neural TTS voice audio |
 
-## Team
+---
 
-| Member | Area |
-|---|---|
-| Shamim (slowpokeTLE) | Frontend and UX |
-| Konokuzzaman | Backend and DevOps |
-| Wahiduzzaman Mahin | AI Agents |
+## Team & Contributions
+
+| Member | GitHub | Area | Key Contributions |
+|---|---|---|---|
+| **Shamim** | [`slowpokeTLE`](https://github.com/slowpokeTLE) | Frontend & UX | Donor/Request/Admin UIs, Material 3 motion & animations, Conversational Chat & UI-Action Planner agents (`chat.py`, `ui.py`), Vitest & Playwright tests |
+| **Konokuzzaman** | [`konokuzzaman`](https://github.com/konokuzzaman) | Backend & DevOps | Core REST/WebSocket APIs, Outreach/Follow-up orchestrator, Live Escalation Map & geolocation UI, Floating ChatBot & Settings/Theme UI, CI/CD & deployment |
+| **Wahiduzzaman Mahin** | [`wahiPP`](https://github.com/wahiPP) | AI Agents & Integration | Intake, Trust & Matching agents, Auth/DB foundation, Gmail SMTP & Welcome emails, `/geo/reverse` caching, Edge TTS neural voice (`speech.py`), Account Settings API, Pytest suite |
