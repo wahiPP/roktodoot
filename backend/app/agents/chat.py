@@ -27,7 +27,7 @@ from typing import Literal
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
@@ -35,7 +35,7 @@ from ..events import record
 from ..geo import haversine_km
 from ..models import BloodBank, BloodRequest, DonorProfile, Hospital, OutreachAttempt, RequestStatus, User
 from ..rules import BLOOD_GROUPS, get_rules
-from . import intake, orchestrator, rule_parser
+from . import followup, intake, matching, orchestrator, outreach, rule_parser
 from . import ui as ui_agent
 from .ui import PageInfo, UIStep
 
@@ -49,6 +49,12 @@ Intent = Literal[
     "set_available",
     "pause",
     "donor_inbox",
+    "respond_accept",
+    "respond_decline",
+    "fulfil",
+    "nearby_donors",
+    "hospitals",
+    "admin_summary",
     "blood_banks",
     "compatibility",
     "eligibility",
@@ -68,6 +74,7 @@ class Understanding(BaseModel):
     intent: Intent = "help"
     blood_group: Literal["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"] | None = None
     units: int | None = Field(default=None, ge=1, le=10)
+    request_id: int | None = Field(default=None, ge=1)
     hospital_text: str | None = None
     contact_phone: str | None = None
     area: str | None = None
@@ -265,6 +272,9 @@ def understand_rules(text: str) -> Understanding:
             u.last_donation = date(int(y), int(mo), int(d)).isoformat()
         except ValueError:
             pass
+    rid_match = re.search(r"(?:#|request\s+#?|req\s*#?|অনুরোধ\s*#?)(\d{1,7})\b", t)
+    if rid_match:
+        u.request_id = int(rid_match.group(1))
 
     if _YES.match(t):
         u.intent = "yes"
@@ -272,12 +282,65 @@ def understand_rules(text: str) -> Understanding:
         u.intent = "no"
     elif _has(t, "cancel", "batil", "বাতিল"):
         u.intent = "cancel"
+    elif _has(t, "accept request", "accept #", "i accept", "rajee", "raji", "গ্রহণ কর", "রাজি আছি") or (
+        _has(t, "accept") and u.request_id
+    ):
+        u.intent = "respond_accept"
+    elif _has(t, "decline request", "decline #", "i decline", "cannot donate", "can't donate", "parbo na", "parbona", "পারব না", "প্রত্যাখ্যান") or (
+        _has(t, "decline", "reject") and u.request_id
+    ):
+        u.intent = "respond_decline"
+    elif _has(
+        t,
+        "mark fulfilled",
+        "fulfilled",
+        "donation done",
+        "donated successfully",
+        "got the blood",
+        "received blood",
+        "rokto peyechi",
+        "rokto peye gechi",
+        "রক্তদান সম্পন্ন",
+        "রক্ত পেয়েছি",
+        "সম্পন্ন হয়েছে",
+    ):
+        u.intent = "fulfil"
+    elif _has(t, "held request", "held requests", "platform stats", "admin stats", "admin summary", "review queue", "অ্যাডমিন রিপোর্ট", "হোল্ড অনুরোধ"):
+        u.intent = "admin_summary"
+    elif _has(t, "which hospital", "list hospital", "supported hospital", "hospitals list", "কোন কোন হাসপাতাল", "হাসপাতালের তালিকা"):
+        u.intent = "hospitals"
     elif _has(t, "who can", "ke ke", "kara dite", "compatible", "ke dite pare", "কারা দিতে", "কে দিতে", "মিলবে"):
         u.intent = "compatibility"
     elif _has(t, "when can i", "kobe dite", "kobe abar", "eligible", "কবে দিতে", "কবে আবার"):
         u.intent = "eligibility"
+    elif _has(t, "how many", "donors near", "donor near", "donors around", "donors in", "eligible donor", "available donor", "koto jon", "kotogulo", "কতজন", "কত জন", "রক্তদাতা আছে"):
+        u.intent = "nearby_donors"
     elif _has(t, "blood bank", "bloodbank", "ব্লাড ব্যাংক", "রক্তের ব্যাংক"):
         u.intent = "blood_banks"
+    elif _has(
+        t,
+        "if i pause",
+        "does pausing",
+        "delete my profile",
+        "privacy",
+        "phone number",
+        "hide my",
+        "wave",
+        "escalation",
+        "trust score",
+        "tips",
+        "before donating",
+        "after donating",
+        "requirements",
+        "thank",
+        "thanks",
+        "dhonnobad",
+        "ধন্যবাদ",
+        "গোপন",
+        "ওয়েভ",
+        "ট্রাস্ট",
+    ):
+        u.intent = "question"
     elif _has(t, "pause", "stop asking", "unavailable", "not available", "off kor", "bondho", "বিরতি", "বন্ধ"):
         u.intent = "pause"
     elif _has(t, "resume", "available", "on kor", "chalu", "চালু", "আবার রক্ত দিতে প্রস্তুত"):
@@ -334,15 +397,21 @@ Read the user's message (Bangla, English or Banglish) and return JSON with:
 - intent: one of request_blood (they need blood / want to find donors), register_donor
   (they want to become a donor or create/update a donor profile), my_status (status of
   their requests), set_available (resume donating), pause (stop being contacted),
-  donor_inbox (requests asking them to donate), blood_banks, compatibility (who can give
-  to which group), eligibility (when they can donate again), cancel, yes, no, greeting,
-  help (what can you do), question (any other question about blood donation),
+  donor_inbox (requests asking them to donate), respond_accept (donor accepting a
+  pending request #id), respond_decline (donor declining a pending request #id), fulfil
+  (requester marking an accepted donation as complete/fulfilled), nearby_donors
+  (asking how many eligible donors are available near a hospital or area), hospitals
+  (asking which hospitals are supported), admin_summary (admin checking held queue or
+  platform stats), blood_banks, compatibility (who can give to which group), eligibility
+  (when they can donate again), cancel, yes, no, greeting, help (what can you do),
+  question (any other question about blood donation, waves, privacy, or RoktoDoot),
   ui_command (they want you to use the website for them: open a page, click or press
   something, type into or fill a field, choose an option, scroll, change the theme,
   dark/light mode or the app language).
 - lang: "bn" if they wrote in Bangla or Banglish (Bangla in English letters), "en" if in English.
-- blood_group, units, hospital_text, contact_phone (Bangladeshi mobile), area (place in
-  Bangladesh where the donor lives), last_donation (YYYY-MM-DD or "never") when stated.
+- blood_group, units, request_id (numeric id like 5 from "#5"), hospital_text,
+  contact_phone (Bangladeshi mobile), area (place in Bangladesh where the donor lives),
+  last_donation (YYYY-MM-DD or "never") when stated.
 - answer: ONLY for intent "question": a short, safe, factual answer in the user's
   language (max 3 sentences). Say it is not medical advice when health is involved.
 Never guess values that are not in the message.
@@ -351,7 +420,23 @@ Message: """
 
 
 _FAST_INTENTS = frozenset(
-    {"yes", "no", "my_status", "pause", "resume", "blood_banks", "eligibility", "become_donor", "cancel", "fulfil", "inbox"}
+    {
+        "yes",
+        "no",
+        "my_status",
+        "pause",
+        "set_available",
+        "donor_inbox",
+        "respond_accept",
+        "respond_decline",
+        "fulfil",
+        "hospitals",
+        "admin_summary",
+        "blood_banks",
+        "eligibility",
+        "register_donor",
+        "cancel",
+    }
 )
 _genai_clients: dict[str, object] = {}
 
@@ -397,15 +482,22 @@ def understand(text: str, context: str = "", reply_lang: Lang | None = None) -> 
     is_slot_fill = len(text.split()) <= 2 and any(
         (rules.blood_group, rules.contact_phone, rules.units, rules.last_donation)
     )
-    if rules.intent in _FAST_INTENTS or (rules.intent == "compatibility" and rules.blood_group) or is_slot_fill:
+    # Only skip Gemini for short direct commands (never full questions with '?').
+    short_command = len(text.split()) <= 5 and "?" not in text and "？" not in text
+    if (
+        (rules.intent in _FAST_INTENTS and short_command)
+        or (rules.intent == "compatibility" and rules.blood_group)
+        or is_slot_fill
+    ):
         return rules, "rules"
     llm = understand_gemini(text, context, reply_lang)
     if llm is None:
         return rules, "rules"
-    # Rules are exact for yes/no, groups and phone numbers: keep what they found.
+    # Rules are exact for yes/no, groups, phone numbers and numeric #ids: keep what they found.
     if rules.intent in ("yes", "no"):
         llm.intent = rules.intent
     llm.blood_group = llm.blood_group or rules.blood_group
+    llm.request_id = llm.request_id or rules.request_id
     llm.contact_phone = llm.contact_phone or rules.contact_phone
     llm.units = llm.units or rules.units
     llm.area = llm.area or rules.area
@@ -457,12 +549,14 @@ def help_reply(lang: Lang, user: User) -> Reply:
             lang,
             f"Hi {user.name.split()[0] if user.name else ''}! I can do things for you. Tell me in English, Bangla or Banglish:\n"
             '• "Dhaka Medical e O+ lagbe, 2 bag" to find donors\n'
-            '• "I want to become a donor" to make your donor profile\n'
-            '• "Status of my request", "pause donating", "nearest blood bank", "who can give to A+?"',
+            '• "How many O+ donors near Evercare?" or "List hospitals"\n'
+            '• "Accept #5", "Donation done", "Status of my request", "Pause donating"\n'
+            '• "Nearest blood bank" or "Who can give to A+?"',
             "হ্যালো! আমি আপনার হয়ে কাজ করে দিতে পারি। বাংলা, ইংরেজি বা বাংলিশে বলুন:\n"
             '• "ঢাকা মেডিকেলে ও পজিটিভ ২ ব্যাগ লাগবে" রক্তদাতা খুঁজতে\n'
-            '• "আমি রক্তদাতা হতে চাই" প্রোফাইল বানাতে\n'
-            '• "আমার অনুরোধের অবস্থা", "বিরতি দিন", "কাছের ব্লাড ব্যাংক", "A+ কে কারা দিতে পারে?"',
+            '• "এভারকেয়ারের কাছে কতজন O+ রক্তদাতা আছে?" বা "হাসপাতালের তালিকা"\n'
+            '• "অনুরোধ #5 গ্রহণ করছি", "রক্তদান সম্পন্ন", "আমার অনুরোধের অবস্থা", "বিরতি দিন"\n'
+            '• "কাছের ব্লাড ব্যাংক" বা "A+ কে কারা দিতে পারে?"',
         ),
         suggestions=suggestions(lang),
     )
@@ -569,6 +663,18 @@ def _route(ctx: ChatContext, u: Understanding, message: str) -> Reply:
             return _availability(ctx, u.intent == "set_available")
         case "donor_inbox":
             return _inbox(ctx)
+        case "respond_accept":
+            return _respond_pending(ctx, u, True)
+        case "respond_decline":
+            return _respond_pending(ctx, u, False)
+        case "fulfil":
+            return _fulfil_request(ctx, u)
+        case "nearby_donors":
+            return _nearby_donors(ctx, u, message)
+        case "hospitals":
+            return _list_hospitals(ctx)
+        case "admin_summary":
+            return _admin_summary(ctx)
         case "blood_banks":
             return _blood_banks(ctx, u)
         case "compatibility":
@@ -579,7 +685,10 @@ def _route(ctx: ChatContext, u: Understanding, message: str) -> Reply:
             return _cancel_latest(ctx)
         case "question" if u.answer:
             return Reply(lang=ctx.lang, reply=u.answer, suggestions=suggestions(ctx.lang))
-        case "greeting" | "help" | "question" | "yes" | "no":
+        case "question" | "help":
+            faq = _faq_reply(ctx, message)
+            return faq if faq else help_reply(ctx.lang, ctx.user)
+        case "greeting" | "yes" | "no":
             return help_reply(ctx.lang, ctx.user)
     return help_reply(ctx.lang, ctx.user)
 
@@ -1372,3 +1481,297 @@ def _eligibility(ctx: ChatContext) -> Reply:
             f"{nxt.isoformat()} থেকে আবার রক্ত দিতে পারবেন ({left} দিন বাকি)।",
         ),
     )
+
+
+def _respond_pending(ctx: ChatContext, u: Understanding, accept: bool) -> Reply:
+    """Accept or decline a pending donor outreach attempt via chat."""
+    if ctx.mode == "manual":
+        return Reply(
+            lang=ctx.lang,
+            reply=ctx.t("Open your donor inbox to reply to requests.", "অনুরোধের উত্তর দিতে আপনার ইনবক্স খুলুন।"),
+            actions=[{"label": ctx.t("Open donor inbox", "ইনবক্স খুলুন"), "href": "/donor/inbox"}],
+        )
+    req_id = u.request_id
+    if req_id is None:
+        pending = list(
+            ctx.db.scalars(
+                select(OutreachAttempt)
+                .where(OutreachAttempt.donor_id == ctx.user.id, OutreachAttempt.response == "pending")
+                .order_by(OutreachAttempt.id.desc())
+            )
+        )
+        if not pending:
+            return Reply(
+                lang=ctx.lang,
+                reply=ctx.t(
+                    "No pending request is waiting for your answer right now.",
+                    "এই মুহূর্তে আপনার উত্তরের অপেক্ষায় কোনো অনুরোধ নেই।",
+                ),
+            )
+        if len(pending) > 1:
+            lines = []
+            for a in pending[:5]:
+                r = ctx.db.get(BloodRequest, a.request_id)
+                if r:
+                    lines.append(f"#{r.id} · {r.blood_group} · {r.hospital_name or '?'}")
+            word = "Accept" if accept else "Decline"
+            return Reply(
+                lang=ctx.lang,
+                reply=ctx.t(
+                    f"You have multiple pending requests:\n"
+                    + "\n".join(lines)
+                    + f'\nSay "{word} #ID" or open your inbox.',
+                    "আপনার একাধিক অনুরোধ অপেক্ষায় আছে:\n"
+                    + "\n".join(lines)
+                    + "\nকোনটিতে উত্তর দেবেন নম্বরসহ লিখুন (যেমন #5) অথবা ইনবক্স খুলুন।",
+                ),
+                actions=[{"label": ctx.t("Open donor inbox", "ইনবক্স খুলুন"), "href": "/donor/inbox"}],
+            )
+        req_id = pending[0].request_id
+
+    req = ctx.db.get(BloodRequest, req_id)
+    if req is None:
+        return Reply(
+            lang=ctx.lang,
+            reply=ctx.t(f"I couldn't find request #{req_id}.", f"অনুরোধ #{req_id} খুঁজে পাওয়া যায়নি।"),
+        )
+    try:
+        result = outreach.respond(ctx.db, req, ctx.user, accept, ctx.now)
+    except (PermissionError, ValueError) as e:
+        return Reply(
+            lang=ctx.lang,
+            reply=str(e),
+            actions=[{"label": ctx.t("Open donor inbox", "ইনবক্স খুলুন"), "href": "/donor/inbox"}],
+        )
+
+    if result == "accepted":
+        return Reply(
+            lang=ctx.lang,
+            reply=ctx.t(
+                f"Thank you! You accepted request #{req.id} ({req.blood_group} at {req.hospital_name or 'the hospital'}). "
+                f"Contact the family at {req.contact_phone}.",
+                f"ধন্যবাদ! আপনি অনুরোধ #{req.id} ({req.hospital_name or 'হাসপাতাল'}-এ {req.blood_group}) গ্রহণ করেছেন। "
+                f"পরিবারের নম্বর: {req.contact_phone}।",
+            ),
+            actions=[{"label": ctx.t("Open donor inbox", "ইনবক্স খুলুন"), "href": "/donor/inbox"}],
+            did="inbox_updated",
+        )
+    return Reply(
+        lang=ctx.lang,
+        reply=ctx.t(
+            f"Recorded your decline for request #{req.id}. Thank you for letting us know.",
+            f"অনুরোধ #{req.id}-এর জন্য অপারগতা জানানো হয়েছে। জানানোর জন্য ধন্যবাদ।",
+        ),
+        actions=[{"label": ctx.t("Open donor inbox", "ইনবক্স খুলুন"), "href": "/donor/inbox"}],
+        did="inbox_updated",
+    )
+
+
+def _fulfil_request(ctx: ChatContext, u: Understanding) -> Reply:
+    """Mark an accepted blood request as fulfilled from chat."""
+    if ctx.mode == "manual":
+        return Reply(
+            lang=ctx.lang,
+            reply=ctx.t("Open your request page to mark it fulfilled.", "সম্পন্ন হিসেবে চিহ্নিত করতে আপনার অনুরোধের পাতা খুলুন।"),
+            actions=[{"label": ctx.t("My requests", "আমার অনুরোধ"), "href": "/requests"}],
+        )
+    req: BloodRequest | None = None
+    if u.request_id:
+        req = ctx.db.get(BloodRequest, u.request_id)
+        if req is None or (ctx.user.role != "admin" and req.requester_id != ctx.user.id):
+            return Reply(
+                lang=ctx.lang,
+                reply=ctx.t("I couldn't find that request in your account.", "আপনার অ্যাকাউন্টে সেই অনুরোধটি পাওয়া যায়নি।"),
+                actions=[{"label": ctx.t("My requests", "আমার অনুরোধ"), "href": "/requests"}],
+            )
+    else:
+        req = ctx.db.scalar(
+            select(BloodRequest)
+            .where(BloodRequest.requester_id == ctx.user.id, BloodRequest.status == RequestStatus.ACCEPTED)
+            .order_by(BloodRequest.id.desc())
+        )
+        if req is None:
+            return Reply(
+                lang=ctx.lang,
+                reply=ctx.t(
+                    "You don't have an accepted request waiting to be marked fulfilled.",
+                    "সম্পন্ন হিসেবে চিহ্নিত করার মতো কোনো গৃহীত অনুরোধ নেই।",
+                ),
+                actions=[{"label": ctx.t("My requests", "আমার অনুরোধ"), "href": "/requests"}],
+            )
+    try:
+        followup.confirm_donation(ctx.db, req, ctx.user, ctx.now)
+    except ValueError as e:
+        return Reply(
+            lang=ctx.lang,
+            reply=str(e),
+            actions=[{"label": ctx.t("Open request", "অনুরোধ খুলুন"), "href": f"/requests/{req.id}"}],
+        )
+    cooldown = get_rules()["cooldown_days"]
+    return Reply(
+        lang=ctx.lang,
+        reply=ctx.t(
+            f"Donation confirmed for request #{req.id}! We thanked the donor and started their {cooldown}-day rest period.",
+            f"অনুরোধ #{req.id}-এর রক্তদান সম্পন্ন হয়েছে! রক্তদাতাকে ধন্যবাদ জানানো হয়েছে এবং {cooldown} দিনের বিশ্রাম শুরু হয়েছে।",
+        ),
+        actions=[{"label": ctx.t("Open request", "অনুরোধ খুলুন"), "href": f"/requests/{req.id}"}],
+        did="request_updated",
+    )
+
+
+def _nearby_donors(ctx: ChatContext, u: Understanding, message: str) -> Reply:
+    """Count compatible, eligible, non-fatigued donors near a hospital or area without leaking PII."""
+    if not u.blood_group:
+        return Reply(
+            lang=ctx.lang,
+            reply=ctx.t(
+                "Which blood group should I check? For example: \"How many O+ donors near Evercare?\"",
+                "কোন রক্তের গ্রুপ খুঁজব? যেমন: \"এভারকেয়ারের কাছে কতজন O+ রক্তদাতা আছে?\"",
+            ),
+            suggestions=BLOOD_GROUPS,
+        )
+
+    place_label: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+
+    h_match = rule_parser.match_hospital(rule_parser.normalize(message), _hospitals(ctx.db))
+    if h_match:
+        h = ctx.db.get(Hospital, h_match["id"])
+        if h:
+            place_label, lat, lng = h.name, h.lat, h.lng
+    if lat is None and u.area:
+        place = geocode_area(u.area)
+        if place:
+            place_label, lat, lng = place
+    if lat is None and ctx.lat is not None and ctx.lng is not None:
+        place_label, lat, lng = ctx.t("your area", "আপনার এলাকা"), ctx.lat, ctx.lng
+    if lat is None:
+        prof = ctx.db.get(DonorProfile, ctx.user.id)
+        if prof:
+            place_label, lat, lng = (prof.area or ctx.t("your area", "আপনার এলাকা")), prof.lat, prof.lng
+
+    if lat is None or lng is None:
+        return Reply(
+            lang=ctx.lang,
+            reply=ctx.t(
+                "Which hospital or Dhaka area should I check around? (e.g. Dhaka Medical, Evercare, Mirpur)",
+                "কোন হাসপাতাল বা এলাকার আশেপাশে খুঁজব? (যেমন ঢাকা মেডিকেল, এভারকেয়ার, মিরপুর)",
+            ),
+            actions=[{"label": ctx.t("Find donors", "রক্তদাতা খুঁজুন"), "href": "/"}],
+        )
+
+    probe = BloodRequest(requester_id=ctx.user.id, blood_group=u.blood_group, lat=lat, lng=lng)
+    within_10 = matching.find_candidates(ctx.db, probe, 10.0, ctx.now)
+    within_25 = matching.find_candidates(ctx.db, probe, 25.0, ctx.now)
+    return Reply(
+        lang=ctx.lang,
+        reply=ctx.t(
+            f"Near {place_label}, there are {len(within_10)} eligible compatible donor(s) for {u.blood_group} within 10 km "
+            f"({len(within_25)} within 25 km), ready and rested.",
+            f"{place_label}-এর ১০ কিমির মধ্যে {u.blood_group}-এর জন্য {len(within_10)} জন যোগ্য রক্তদাতা প্রস্তুত আছেন "
+            f"(২৫ কিমির মধ্যে {len(within_25)} জন)।",
+        ),
+        actions=[{"label": ctx.t("Start a search", "খোঁজ শুরু করুন"), "href": "/"}],
+        suggestions=suggestions(ctx.lang),
+    )
+
+
+def _list_hospitals(ctx: ChatContext) -> Reply:
+    """List supported hospitals (nearest first when user coordinates are available)."""
+    hospitals = list(ctx.db.scalars(select(Hospital).order_by(Hospital.name)))
+    if not hospitals:
+        return Reply(lang=ctx.lang, reply=ctx.t("No hospitals loaded yet.", "এখনো কোনো হাসপাতালের তথ্য নেই।"))
+    if ctx.lat is not None and ctx.lng is not None:
+        hospitals.sort(key=lambda h: haversine_km(ctx.lat, ctx.lng, h.lat, h.lng))
+    lines = []
+    for h in hospitals[:8]:
+        d = f" · {haversine_km(ctx.lat, ctx.lng, h.lat, h.lng):.1f} km" if ctx.lat is not None and ctx.lng is not None else ""
+        lines.append(f"• {h.name} ({h.city}){d}")
+    return Reply(
+        lang=ctx.lang,
+        reply=ctx.t("Supported hospitals on RoktoDoot:\n", "রক্তদূতে যুক্ত হাসপাতালসমূহ:\n") + "\n".join(lines),
+        actions=[{"label": ctx.t("Request blood", "রক্ত চান"), "href": "/"}],
+    )
+
+
+def _admin_summary(ctx: ChatContext) -> Reply:
+    """Summarize held review queue and live platform counters for admins."""
+    if ctx.user.role != "admin":
+        return Reply(
+            lang=ctx.lang,
+            reply=ctx.t(
+                "Platform stats and held-request reviews are only available to admins.",
+                "প্ল্যাটফর্মের পরিসংখ্যান ও হোল্ড অনুরোধ দেখার সুবিধা শুধু অ্যাডমিনদের জন্য।",
+            ),
+        )
+    held_rows = list(
+        ctx.db.scalars(
+            select(BloodRequest).where(BloodRequest.status == RequestStatus.HELD).order_by(BloodRequest.id.desc())
+        )
+    )
+    searching = ctx.db.scalar(
+        select(func.count()).select_from(BloodRequest).where(BloodRequest.status.in_(RequestStatus.SEARCHING))
+    ) or 0
+    fulfilled = ctx.db.scalar(
+        select(func.count()).select_from(BloodRequest).where(BloodRequest.status == RequestStatus.FULFILLED)
+    ) or 0
+    donors_available = ctx.db.scalar(
+        select(func.count())
+        .select_from(DonorProfile)
+        .where(DonorProfile.available.is_(True), DonorProfile.opt_out.is_(False))
+    ) or 0
+    held_preview = ", ".join(f"#{r.id} ({r.blood_group or '?'})" for r in held_rows[:5]) or ctx.t("none", "নেই")
+    return Reply(
+        lang=ctx.lang,
+        reply=ctx.t(
+            f"Admin summary: {len(held_rows)} held ({held_preview}) · {searching} searching · "
+            f"{fulfilled} fulfilled · {donors_available} donors available.",
+            f"অ্যাডমিন রিপোর্ট: {len(held_rows)}টি হোল্ড ({held_preview}) · {searching}টি খোঁজ চলছে · "
+            f"{fulfilled}টি সম্পন্ন · {donors_available} জন রক্তদাতা প্রস্তুত।",
+        ),
+        actions=[{"label": ctx.t("Open Admin", "অ্যাডমিন খুলুন"), "href": "/admin"}],
+    )
+
+
+_FAQ_TOPICS: list[tuple[tuple[str, ...], str, str]] = [
+    (
+        ("thank", "thanks", "dhonnobad", "ধন্যবাদ"),
+        "You're welcome! Let me know whenever you need blood or want to update your donor status.",
+        "আপনাকেও ধন্যবাদ! রক্তের প্রয়োজন হলে বা প্রোফাইল আপডেট করতে চাইলে বলুন।",
+    ),
+    (
+        ("privacy", "phone number", "hide my", "গোপন", "নম্বর"),
+        "Donor names and phone numbers stay hidden behind anonymous codes (like D-4A2F) until a donor explicitly accepts your request.",
+        "রক্তদাতা অনুরোধ গ্রহণ না করা পর্যন্ত তাঁদের নাম ও ফোন নম্বর গোপন কোডের (যেমন D-4A2F) আড়ালে সুরক্ষিত থাকে।",
+    ),
+    (
+        ("wave", "escalation", "how does it work", "ওয়েভ", "কীভাবে কাজ"),
+        "RoktoDoot searches in expanding waves: Wave 1 contacts the closest compatible donors (5 km), Wave 2 expands to 10 km, Wave 3 reaches 25 km, and if needed it shows nearby blood banks and alerts volunteers.",
+        "রক্তদূত ধাপে ধাপে খোঁজে: প্রথম ওয়েভে ৫ কিমি, দ্বিতীয় ওয়েভে ১০ কিমি এবং তৃতীয় ওয়েভে ২৫ কিমির যোগ্য রক্তদাতাদের জানানো হয়; না পেলে কাছের ব্লাড ব্যাংক দেখানো হয়।",
+    ),
+    (
+        ("trust", "score", "held", "ট্রাস্ট", "হোল্ড"),
+        "Every request is checked by our Trust Agent (rate limits, valid hospital & contact details). Unusually flagged requests are held briefly for a volunteer admin to approve.",
+        "প্রতিটি অনুরোধ আমাদের ট্রাস্ট এজেন্ট যাচাই করে। সন্দেহজনক কিছু থাকলে স্বেচ্ছাসেবক অ্যাডমিন যাচাই করার জন্য অনুরোধটি সাময়িক হোল্ড করা হয়।",
+    ),
+    (
+        ("pause", "delete my profile", "বিরতি"),
+        "Pausing only pauses donor outreach alerts—it keeps your donor profile and history intact, and you can resume anytime.",
+        "বিরতি দিলে শুধু রক্তদানের অনুরোধ আসা সাময়িক বন্ধ থাকে—আপনার প্রোফাইল ও তথ্য মুছে যায় না, যেকোনো সময় আবার চালু করতে পারবেন।",
+    ),
+    (
+        ("tips", "before donating", "after donating", "requirements", "খাওয়া", "বয়স", "ওজন", "নিয়ম"),
+        "Before donating, drink plenty of water, eat a light meal, and rest well. The hospital team will check haemoglobin, blood pressure, and eligibility before collection (this is general info, not medical advice).",
+        "রক্তদানের আগে পর্যাপ্ত পানি পান করুন, হালকা খাবার খান এবং বিশ্রাম নিন। রক্ত নেওয়ার আগে হাসপাতালের দল হিমোগ্লোবিন ও রক্তচাপ পরীক্ষা করবেন (এটি সাধারণ তথ্য, চিকিৎসা পরামর্শ নয়)।",
+    ),
+]
+
+
+def _faq_reply(ctx: ChatContext, message: str) -> Reply | None:
+    """Offline bilingual answers for common platform & blood-donation questions."""
+    t = rule_parser.normalize(message)
+    for keywords, en, bn in _FAQ_TOPICS:
+        if _has(t, *keywords):
+            return Reply(lang=ctx.lang, reply=ctx.t(en, bn), suggestions=suggestions(ctx.lang))
+    return None
