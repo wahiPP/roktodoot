@@ -116,14 +116,20 @@ export function applySettings(s: Settings) {
     el.style.removeProperty("--font-brand");
     el.style.removeProperty("--font-bangla");
   }
-  // Browser chrome colour follows the page.
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
+  // Defer theme-color read to next frame so View Transition capture never forces sync layout.
+  requestAnimationFrame(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && document.body) {
+      meta.setAttribute("content", getComputedStyle(document.body).backgroundColor);
+    }
+  });
 }
 
+let switchTimer: number | undefined;
+
 /**
- * Save and apply. With a click position, the new look spreads out from that point
- * as a circle (View Transitions), unless motion is reduced.
+ * Save and apply. Desktop uses a radial View Transition from the click coordinates;
+ * mobile/coarse-pointer devices use a lightweight color fade to avoid raster lag.
  */
 export function saveSettings(next: Settings, from?: { x: number; y: number }) {
   try {
@@ -133,16 +139,29 @@ export function saveSettings(next: Settings, from?: { x: number; y: number }) {
   }
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
   const calm = next.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mobile = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
   // Tell the page only once the new look is applied, so switches read the right state.
   const announce = () => window.dispatchEvent(new CustomEvent("rd:settings", { detail: next }));
-  if (from && doc.startViewTransition && !calm) {
-    document.documentElement.style.setProperty("--vt-x", `${from.x}px`);
-    document.documentElement.style.setProperty("--vt-y", `${from.y}px`);
+  if (from && doc.startViewTransition && !calm && !mobile) {
+    const el = document.documentElement;
+    const radius = Math.hypot(
+      Math.max(from.x, window.innerWidth - from.x),
+      Math.max(from.y, window.innerHeight - from.y),
+    );
+    el.style.setProperty("--vt-x", `${from.x}px`);
+    el.style.setProperty("--vt-y", `${from.y}px`);
+    el.style.setProperty("--vt-r", `${Math.ceil(radius)}px`);
     doc.startViewTransition(() => {
       applySettings(next);
       announce();
     });
   } else {
+    const el = document.documentElement;
+    if (!calm) {
+      el.dataset.switching = "";
+      window.clearTimeout(switchTimer);
+      switchTimer = window.setTimeout(() => delete el.dataset.switching, 240);
+    }
     applySettings(next);
     announce();
   }
