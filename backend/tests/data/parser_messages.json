@@ -1,0 +1,666 @@
+{
+ "now_utc": "2026-11-01T04:00:00",
+ "note": "now = 10:00 Dhaka time. 40 dev messages used while building, 20 holdout kept as a second set.",
+ "messages": [
+  {
+   "id": 1,
+   "set": "dev",
+   "text": "Dhaka Medical e O+ lagbe, 2 bag, aj raate",
+   "expected": {
+    "blood_group": "O+",
+    "units": 2,
+    "hospital": "Dhaka Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 2,
+   "set": "dev",
+   "text": "Urgent B+ blood needed at Square Hospital, 1 bag. Call 01712345678",
+   "expected": {
+    "blood_group": "B+",
+    "units": 1,
+    "hospital": "Square Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 3,
+   "set": "dev",
+   "text": "জরুরি ভিত্তিতে এ পজিটিভ রক্ত লাগবে ২ ব্যাগ, ঢাকা মেডিকেল",
+   "expected": {
+    "blood_group": "A+",
+    "units": 2,
+    "hospital": "Dhaka Medical College Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 4,
+   "set": "dev",
+   "text": "AB- 3 bags needed tomorrow at Evercare",
+   "expected": {
+    "blood_group": "AB-",
+    "units": 3,
+    "hospital": "Evercare Hospital Dhaka",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 5,
+   "set": "dev",
+   "text": "pg hospital e o negative 1 bag lagbe ekhoni",
+   "expected": {
+    "blood_group": "O-",
+    "units": 1,
+    "hospital": "Bangabandhu Sheikh Mujib Medical University (PG)",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 6,
+   "set": "dev",
+   "text": "Need A- blood, 2 units, Labaid, within 4 hours",
+   "expected": {
+    "blood_group": "A-",
+    "units": 2,
+    "hospital": "Labaid Specialized Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 7,
+   "set": "dev",
+   "text": "বি নেগেটিভ ১ ব্যাগ রক্ত প্রয়োজন, স্কয়ার হাসপাতাল, আগামীকাল সকাল ১০টা",
+   "expected": {
+    "blood_group": "B-",
+    "units": 1,
+    "hospital": "Square Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 8,
+   "set": "dev",
+   "text": "United hospital, O+ 2ta bag, kal sokal",
+   "expected": {
+    "blood_group": "O+",
+    "units": 2,
+    "hospital": "United Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 9,
+   "set": "dev",
+   "text": "Mugda medical e B+ dorkar 1 bag, rogi operation e",
+   "expected": {
+    "blood_group": "B+",
+    "units": 1,
+    "hospital": "Mugda Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 10,
+   "set": "dev",
+   "text": "Emergency! AB+ 4 bags at Holy Family, contact 01811223344",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 4,
+    "hospital": "Holy Family Red Crescent Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 11,
+   "set": "dev",
+   "text": "ibn sina dhanmondi te A+ 1 bag lagbe aj 5ta",
+   "expected": {
+    "blood_group": "A+",
+    "units": 1,
+    "hospital": "Ibn Sina Hospital Dhanmondi",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 12,
+   "set": "dev",
+   "text": "O positive blood needed, two bags, Popular Medical College Hospital",
+   "expected": {
+    "blood_group": "O+",
+    "units": 2,
+    "hospital": "Popular Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 13,
+   "set": "dev",
+   "text": "কুর্মিটোলা হাসপাতালে ও পজিটিভ রক্ত লাগবে, ৩ ব্যাগ",
+   "expected": {
+    "blood_group": "O+",
+    "units": 3,
+    "hospital": "Kurmitola General Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 14,
+   "set": "dev",
+   "text": "Thalassemia patient needs B+ 1 bag at Dhaka Shishu Hospital next week",
+   "expected": {
+    "blood_group": "B+",
+    "units": 1,
+    "hospital": "Dhaka Shishu Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 15,
+   "set": "dev",
+   "text": "sohrawardi hospital e A neg 2 bag lagbe joruri",
+   "expected": {
+    "blood_group": "A-",
+    "units": 2,
+    "hospital": "Shaheed Suhrawardy Medical College Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 16,
+   "set": "dev",
+   "text": "AB+ blood 1 unit needed at Uttara Adhunik tonight 9pm",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 1,
+    "hospital": "Uttara Adhunik Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 17,
+   "set": "dev",
+   "text": "Kuwait maitree hospital, B-, 2 bags, urgent",
+   "expected": {
+    "blood_group": "B-",
+    "units": 2,
+    "hospital": "Kuwait Bangladesh Friendship Government Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 18,
+   "set": "dev",
+   "text": "এবি নেগেটিভ রক্ত ১ ব্যাগ, এভারকেয়ার হাসপাতাল, এখনই",
+   "expected": {
+    "blood_group": "AB-",
+    "units": 1,
+    "hospital": "Evercare Hospital Dhaka",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 19,
+   "set": "dev",
+   "text": "O- blood needed 2 bags BSMMU",
+   "expected": {
+    "blood_group": "O-",
+    "units": 2,
+    "hospital": "Bangabandhu Sheikh Mujib Medical University (PG)",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 20,
+   "set": "dev",
+   "text": "Need blood B+ 3 bags for surgery at United Hospital in 3 hours",
+   "expected": {
+    "blood_group": "B+",
+    "units": 3,
+    "hospital": "United Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 21,
+   "set": "dev",
+   "text": "dmch te 1 bag A+ lagbe, phone 01911-223344",
+   "expected": {
+    "blood_group": "A+",
+    "units": 1,
+    "hospital": "Dhaka Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 22,
+   "set": "dev",
+   "text": "ঢামেকে বি পজিটিভ দুই ব্যাগ রক্ত লাগবে",
+   "expected": {
+    "blood_group": "B+",
+    "units": 2,
+    "hospital": "Dhaka Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 23,
+   "set": "dev",
+   "text": "Labaid e O+ (positive) 2 bag dorkar kal",
+   "expected": {
+    "blood_group": "O+",
+    "units": 2,
+    "hospital": "Labaid Specialized Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 24,
+   "set": "dev",
+   "text": "A+ve 1 bag Square hospital asap",
+   "expected": {
+    "blood_group": "A+",
+    "units": 1,
+    "hospital": "Square Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 25,
+   "set": "dev",
+   "text": "B-ve blood needed 1 bag holy family red crescent",
+   "expected": {
+    "blood_group": "B-",
+    "units": 1,
+    "hospital": "Holy Family Red Crescent Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 26,
+   "set": "dev",
+   "text": "ও নেগেটিভ ১ ব্যাগ, মুগদা মেডিকেল, আজ রাতে",
+   "expected": {
+    "blood_group": "O-",
+    "units": 1,
+    "hospital": "Mugda Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 27,
+   "set": "dev",
+   "text": "Patient at Evercare needs AB+ blood, 2 units, emergency",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 2,
+    "hospital": "Evercare Hospital Dhaka",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 28,
+   "set": "dev",
+   "text": "Popular hospital dhanmondi, A- 1 bag, kalke bikal 4ta",
+   "expected": {
+    "blood_group": "A-",
+    "units": 1,
+    "hospital": "Popular Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 29,
+   "set": "dev",
+   "text": "O+ 1 bag lagbe Shishu hospital e, ajke",
+   "expected": {
+    "blood_group": "O+",
+    "units": 1,
+    "hospital": "Dhaka Shishu Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 30,
+   "set": "dev",
+   "text": "Need 2 bags of B+ at Kurmitola General Hospital",
+   "expected": {
+    "blood_group": "B+",
+    "units": 2,
+    "hospital": "Kurmitola General Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 31,
+   "set": "dev",
+   "text": "এ নেগেটিভ ২ ব্যাগ, সোহরাওয়ার্দী হাসপাতাল, জরুরী",
+   "expected": {
+    "blood_group": "A-",
+    "units": 2,
+    "hospital": "Shaheed Suhrawardy Medical College Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 32,
+   "set": "dev",
+   "text": "AB- 1 bag needed at NICVD heart surgery",
+   "expected": {
+    "blood_group": "AB-",
+    "units": 1,
+    "hospital": "National Institute of Cardiovascular Diseases",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 33,
+   "set": "dev",
+   "text": "uttara adhunik medical e O+ 2 bag, 6 ghontar moddhe",
+   "expected": {
+    "blood_group": "O+",
+    "units": 2,
+    "hospital": "Uttara Adhunik Medical College Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 34,
+   "set": "dev",
+   "text": "B+ blood lagbe 1 bag kuwait bangladesh hospital",
+   "expected": {
+    "blood_group": "B+",
+    "units": 1,
+    "hospital": "Kuwait Bangladesh Friendship Government Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 35,
+   "set": "dev",
+   "text": "Square e AB+ 2 bag joruri dorkar",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 2,
+    "hospital": "Square Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 36,
+   "set": "dev",
+   "text": "need o+ blood 3 bags at dhaka medical college today",
+   "expected": {
+    "blood_group": "O+",
+    "units": 3,
+    "hospital": "Dhaka Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 37,
+   "set": "dev",
+   "text": "পিজি হাসপাতালে এবি পজিটিভ ১ ব্যাগ",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 1,
+    "hospital": "Bangabandhu Sheikh Mujib Medical University (PG)",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 38,
+   "set": "dev",
+   "text": "A+ 2 units at Ibn Sina, needed by 8pm",
+   "expected": {
+    "blood_group": "A+",
+    "units": 2,
+    "hospital": "Ibn Sina Hospital Dhanmondi",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 39,
+   "set": "dev",
+   "text": "B+ lagbe 1 bag united e, critical condition",
+   "expected": {
+    "blood_group": "B+",
+    "units": 1,
+    "hospital": "United Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 40,
+   "set": "dev",
+   "text": "O- 1 bag, Labaid Specialized Hospital, within 2 hours",
+   "expected": {
+    "blood_group": "O-",
+    "units": 1,
+    "hospital": "Labaid Specialized Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 41,
+   "set": "holdout",
+   "text": "Dhaka medical e B- 2 bag lagbe kal",
+   "expected": {
+    "blood_group": "B-",
+    "units": 2,
+    "hospital": "Dhaka Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 42,
+   "set": "holdout",
+   "text": "Urgent: O+ blood 1 bag at Mugda Medical College Hospital",
+   "expected": {
+    "blood_group": "O+",
+    "units": 1,
+    "hospital": "Mugda Medical College Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 43,
+   "set": "holdout",
+   "text": "স্কয়ার হাসপাতালে এ পজিটিভ রক্ত ১ ব্যাগ দরকার",
+   "expected": {
+    "blood_group": "A+",
+    "units": 1,
+    "hospital": "Square Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 44,
+   "set": "holdout",
+   "text": "AB+ 2 bags needed at Kurmitola",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 2,
+    "hospital": "Kurmitola General Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 45,
+   "set": "holdout",
+   "text": "evercare e o neg 1 bag ekhoni lagbe",
+   "expected": {
+    "blood_group": "O-",
+    "units": 1,
+    "hospital": "Evercare Hospital Dhaka",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 46,
+   "set": "holdout",
+   "text": "B+ 3 bag, Popular, aj raate 10ta",
+   "expected": {
+    "blood_group": "B+",
+    "units": 3,
+    "hospital": "Popular Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 47,
+   "set": "holdout",
+   "text": "Need A- 1 unit at Holy Family hospital, emergency",
+   "expected": {
+    "blood_group": "A-",
+    "units": 1,
+    "hospital": "Holy Family Red Crescent Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 48,
+   "set": "holdout",
+   "text": "ঢাকা মেডিকেলে বি নেগেটিভ ২ ব্যাগ রক্ত লাগবে এখনই",
+   "expected": {
+    "blood_group": "B-",
+    "units": 2,
+    "hospital": "Dhaka Medical College Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 49,
+   "set": "holdout",
+   "text": "suhrawardy te AB- 1 bag dorkar",
+   "expected": {
+    "blood_group": "AB-",
+    "units": 1,
+    "hospital": "Shaheed Suhrawardy Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 50,
+   "set": "holdout",
+   "text": "O+ two bags united hospital tomorrow morning",
+   "expected": {
+    "blood_group": "O+",
+    "units": 2,
+    "hospital": "United Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 51,
+   "set": "holdout",
+   "text": "Ibn sina te B+ 1 bag lagbe, 3 hours er moddhe",
+   "expected": {
+    "blood_group": "B+",
+    "units": 1,
+    "hospital": "Ibn Sina Hospital Dhanmondi",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 52,
+   "set": "holdout",
+   "text": "A+ 2 bag labaid e, contact 01556677889",
+   "expected": {
+    "blood_group": "A+",
+    "units": 2,
+    "hospital": "Labaid Specialized Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 53,
+   "set": "holdout",
+   "text": "উত্তরা আধুনিক মেডিকেলে ও পজিটিভ ৩ ব্যাগ",
+   "expected": {
+    "blood_group": "O+",
+    "units": 3,
+    "hospital": "Uttara Adhunik Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 54,
+   "set": "holdout",
+   "text": "BSMMU, O- 2 units, asap",
+   "expected": {
+    "blood_group": "O-",
+    "units": 2,
+    "hospital": "Bangabandhu Sheikh Mujib Medical University (PG)",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 55,
+   "set": "holdout",
+   "text": "Shishu hospital e AB+ 1 bag kal bikale",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 1,
+    "hospital": "Dhaka Shishu Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 56,
+   "set": "holdout",
+   "text": "need B- blood 1 bag at Kuwait Maitree hospital tonight",
+   "expected": {
+    "blood_group": "B-",
+    "units": 1,
+    "hospital": "Kuwait Bangladesh Friendship Government Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 57,
+   "set": "holdout",
+   "text": "এভারকেয়ারে এবি পজিটিভ রক্ত ২ ব্যাগ জরুরি",
+   "expected": {
+    "blood_group": "AB+",
+    "units": 2,
+    "hospital": "Evercare Hospital Dhaka",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 58,
+   "set": "holdout",
+   "text": "Square hospital A- 1 bag within 5 hours",
+   "expected": {
+    "blood_group": "A-",
+    "units": 1,
+    "hospital": "Square Hospital",
+    "urgency": "critical"
+   }
+  },
+  {
+   "id": 59,
+   "set": "holdout",
+   "text": "o+ 1 bag mugda hospital e lagbe aj",
+   "expected": {
+    "blood_group": "O+",
+    "units": 1,
+    "hospital": "Mugda Medical College Hospital",
+    "urgency": "normal"
+   }
+  },
+  {
+   "id": 60,
+   "set": "holdout",
+   "text": "NICVD te B+ 2 bag dorkar joruri",
+   "expected": {
+    "blood_group": "B+",
+    "units": 2,
+    "hospital": "National Institute of Cardiovascular Diseases",
+    "urgency": "critical"
+   }
+  }
+ ]
+}
