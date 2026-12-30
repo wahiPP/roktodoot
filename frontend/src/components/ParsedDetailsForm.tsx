@@ -115,11 +115,27 @@ export function ParsedDetailsForm({ request, hospitals, submitLabel, busy, onSub
 
       <SelectField data-agent="request.hospital" label={t("hospital")} value={v.hospital_id} onChange={set("hospital_id")} error={err("hospital_id") && "Choose the hospital"}>
         <option value="">{request?.hospital_name && !request.hospital_id ? `${request.hospital_name} (not on our list)` : "Choose a hospital"}</option>
-        {hospitals.map((h) => (
-          <option key={h.id} value={h.id}>
-            {h.name}
-          </option>
-        ))}
+        {Array.from(
+          hospitals.reduce((groups, h) => {
+            const list = groups.get(h.city) ?? [];
+            list.push(h);
+            groups.set(h.city, list);
+            return groups;
+          }, new Map<string, Hospital[]>()),
+        )
+          .sort(([a], [b]) => {
+            const priority = (city: string) => (city === "Dhaka" ? 0 : city === "Kishoreganj" ? 1 : 2);
+            return priority(a) - priority(b) || a.localeCompare(b);
+          })
+          .map(([city, list]) => (
+            <optgroup key={city} label={city}>
+              {list.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
       </SelectField>
 
       <TextField data-agent="request.needed_by" label={t("neededBy")} type="datetime-local" value={v.needed_by} onChange={set("needed_by")} />

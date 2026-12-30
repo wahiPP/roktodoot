@@ -11,7 +11,7 @@ from app.seed import HOSPITALS
 
 DATA = json.loads((Path(__file__).parent / "data" / "parser_messages.json").read_text(encoding="utf-8"))
 NOW = datetime.fromisoformat(DATA["now_utc"])
-HOSPS = [{"id": i + 1, "name": n, "aliases": a, "city": "Dhaka"} for i, (n, a, _, _) in enumerate(HOSPITALS)]
+HOSPS = [{"id": i + 1, "name": n, "aliases": a, "city": c} for i, (n, a, _, _, c) in enumerate(HOSPITALS)]
 
 
 def _result(msg):

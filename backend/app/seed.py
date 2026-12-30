@@ -1,7 +1,8 @@
-"""Seed a simulated Dhaka dataset: hospitals, blood banks and 200 donors.
+"""Seed simulated Bangladesh dataset: hospitals across divisions, blood banks and donors.
 
-All people, phone numbers and blood banks here are simulated (SRS 9.4).
-Coordinates are approximate. Run:  python -m app.seed
+All demo donor people, phone numbers and blood banks here are simulated (SRS 9.4).
+Hospital coordinates are approximate (DGHS/OSM/Wikipedia references).
+Run:  python -m app.seed
 """
 
 import random
@@ -13,47 +14,210 @@ from sqlalchemy.orm import Session
 from . import db as dbmod
 from .models import BloodBank, DonorProfile, Hospital, User
 
+# (name, aliases, lat, lng, city)
 HOSPITALS = [
+    # --- Dhaka ---
     (
         "Dhaka Medical College Hospital",
         ["dmch", "dhaka medical", "dhaka medical college", "ঢাকা মেডিকেল", "ঢামেক"],
         23.7256,
         90.3976,
+        "Dhaka",
     ),
     (
         "Bangabandhu Sheikh Mujib Medical University (PG)",
         ["bsmmu", "pg hospital", "pg", "পিজি", "পিজি হাসপাতাল"],
         23.7389,
         90.3950,
+        "Dhaka",
     ),
-    ("Square Hospital", ["square", "স্কয়ার", "স্কয়ার", "স্কয়ার হাসপাতাল"], 23.7525, 90.3814),
-    ("Evercare Hospital Dhaka", ["evercare", "apollo", "এভারকেয়ার", "অ্যাপোলো"], 23.8103, 90.4310),
-    ("United Hospital", ["united", "united hospital", "ইউনাইটেড"], 23.8045, 90.4155),
-    ("Labaid Specialized Hospital", ["labaid", "ল্যাবএইড"], 23.7419, 90.3830),
-    ("Ibn Sina Hospital Dhanmondi", ["ibn sina", "ibnsina", "ইবনে সিনা"], 23.7510, 90.3720),
-    ("Popular Medical College Hospital", ["popular", "পপুলার"], 23.7390, 90.3820),
-    ("Holy Family Red Crescent Hospital", ["holy family", "হলি ফ্যামিলি"], 23.7470, 90.4040),
-    ("Mugda Medical College Hospital", ["mugda", "মুগদা"], 23.7316, 90.4295),
-    ("Kurmitola General Hospital", ["kurmitola", "কুর্মিটোলা"], 23.8195, 90.4060),
+    ("Square Hospital", ["square", "স্কয়ার", "স্কয়ার হাসপাতাল"], 23.7525, 90.3814, "Dhaka"),
+    ("Evercare Hospital Dhaka", ["evercare", "apollo", "এভারকেয়ার", "অ্যাপোলো"], 23.8103, 90.4310, "Dhaka"),
+    ("United Hospital", ["united", "united hospital", "ইউনাইটেড"], 23.8045, 90.4155, "Dhaka"),
+    ("Labaid Specialized Hospital", ["labaid", "ল্যাবএইড"], 23.7419, 90.3830, "Dhaka"),
+    ("Ibn Sina Hospital Dhanmondi", ["ibn sina", "ibnsina", "ইবনে সিনা"], 23.7510, 90.3720, "Dhaka"),
+    ("Popular Medical College Hospital", ["popular", "পপুলার"], 23.7390, 90.3820, "Dhaka"),
+    ("Holy Family Red Crescent Hospital", ["holy family", "হলি ফ্যামিলি"], 23.7470, 90.4040, "Dhaka"),
+    ("Mugda Medical College Hospital", ["mugda", "মুগদা"], 23.7316, 90.4295, "Dhaka"),
+    ("Kurmitola General Hospital", ["kurmitola", "কুর্মিটোলা"], 23.8195, 90.4060, "Dhaka"),
     (
         "Shaheed Suhrawardy Medical College Hospital",
-        ["suhrawardy", "sohrawardi", "সোহরাওয়ার্দী", "সোহরাওয়ার্দী"],
+        ["suhrawardy", "sohrawardi", "সোহরাওয়ার্দী"],
         23.7697,
         90.3713,
+        "Dhaka",
     ),
-    ("Dhaka Shishu Hospital", ["shishu", "shishu hospital", "শিশু হাসপাতাল"], 23.7731, 90.3683),
-    ("Uttara Adhunik Medical College Hospital", ["uttara adhunik", "উত্তরা আধুনিক"], 23.8740, 90.3850),
+    ("Dhaka Shishu Hospital", ["shishu", "shishu hospital", "শিশু হাসপাতাল"], 23.7731, 90.3683, "Dhaka"),
+    ("Uttara Adhunik Medical College Hospital", ["uttara adhunik", "উত্তরা আধুনিক"], 23.8740, 90.3850, "Dhaka"),
     (
         "Kuwait Bangladesh Friendship Government Hospital",
-        ["kuwait", "kuwait maitree", "কুয়েত মৈত্রী", "কুয়েত মৈত্রী"],
+        ["kuwait", "kuwait maitree", "কুয়েত মৈত্রী"],
         23.8690,
         90.3990,
+        "Dhaka",
     ),
     (
         "National Institute of Cardiovascular Diseases",
         ["nicvd", "heart foundation hospital", "হৃদরোগ ইনস্টিটিউট"],
         23.7700,
         90.3700,
+        "Dhaka",
+    ),
+    # --- Kishoreganj ---
+    (
+        "Itna Upazila Health Complex",
+        ["itna", "itna hospital", "itna health complex", "ইটনা", "ইটনা হাসপাতাল", "ইটনা উপজেলা স্বাস্থ্য কমপ্লেক্স"],
+        24.5268,
+        91.0959,
+        "Kishoreganj",
+    ),
+    (
+        "Shaheed Syed Nazrul Islam Medical College Hospital",
+        ["syed nazrul", "ssnimch", "kishoreganj medical", "সৈয়দ নজরুল", "কিশোরগঞ্জ মেডিকেল"],
+        24.4145,
+        90.7857,
+        "Kishoreganj",
+    ),
+    (
+        "Kishoreganj 250 Bed General Hospital",
+        ["kishoreganj sadar", "kishoreganj general", "kishoreganj 250", "কিশোরগঞ্জ সদর", "কিশোরগঞ্জ হাসপাতাল", "কিশোরগঞ্জ জেনারেল"],
+        24.4340,
+        90.7857,
+        "Kishoreganj",
+    ),
+    (
+        "Mithamain Upazila Health Complex",
+        ["mithamain", "mithamoin", "মিঠামইন", "মিঠামইন হাসপাতাল"],
+        24.4150,
+        91.0512,
+        "Kishoreganj",
+    ),
+    (
+        "Austagram Upazila Health Complex",
+        ["austagram", "ashtagram", "অষ্টগ্রাম", "অষ্টগ্রাম হাসপাতাল"],
+        24.2736,
+        91.1044,
+        "Kishoreganj",
+    ),
+    (
+        "Bhairab Upazila Health Complex",
+        ["bhairab", "ভৈরব", "ভৈরব হাসপাতাল"],
+        24.0643,
+        90.9867,
+        "Kishoreganj",
+    ),
+    # --- Chattogram Division ---
+    (
+        "Chittagong Medical College Hospital",
+        ["cmch", "chittagong medical", "chattogram medical", "চট্টগ্রাম মেডিকেল", "চমেক"],
+        22.3593,
+        91.8308,
+        "Chattogram",
+    ),
+    (
+        "Cumilla Medical College Hospital",
+        ["cumilla medical", "comilla medical", "কুমিল্লা মেডিকেল", "কুমেক"],
+        23.4523,
+        91.2024,
+        "Cumilla",
+    ),
+    (
+        "Cox's Bazar Medical College Hospital",
+        ["coxs bazar medical", "cox's bazar hospital", "কক্সবাজার মেডিকেল", "কক্সবাজার হাসপাতাল"],
+        21.4206,
+        92.0149,
+        "Cox's Bazar",
+    ),
+    # --- Rajshahi Division ---
+    (
+        "Rajshahi Medical College Hospital",
+        ["rmch", "rajshahi medical", "রাজশাহী মেডিকেল", "রামেক"],
+        24.3720,
+        88.5864,
+        "Rajshahi",
+    ),
+    (
+        "Shaheed Ziaur Rahman Medical College Hospital",
+        ["szmch", "bogura medical", "bogra medical", "বগুড়া মেডিকেল"],
+        24.8280,
+        89.3531,
+        "Bogura",
+    ),
+    # --- Sylhet Division ---
+    (
+        "Sylhet MAG Osmani Medical College Hospital",
+        ["osmani", "somch", "sylhet medical", "ওসমানী মেডিকেল", "সিলেট মেডিকেল"],
+        24.9004,
+        91.8532,
+        "Sylhet",
+    ),
+    # --- Khulna Division ---
+    (
+        "Khulna Medical College Hospital",
+        ["kmch", "khulna medical", "খুলনা মেডিকেল"],
+        22.8289,
+        89.5374,
+        "Khulna",
+    ),
+    (
+        "Jashore 250 Bed General Hospital",
+        ["jashore hospital", "jessore hospital", "jashore general", "যশোর হাসপাতাল", "যশোর জেনারেল"],
+        23.1689,
+        89.2090,
+        "Jashore",
+    ),
+    # --- Barishal Division ---
+    (
+        "Sher-e-Bangla Medical College Hospital",
+        ["sbmch", "barishal medical", "barisal medical", "বরিশাল মেডিকেল", "শেরেবাংলা মেডিকেল"],
+        22.6864,
+        90.3615,
+        "Barishal",
+    ),
+    # --- Rangpur Division ---
+    (
+        "Rangpur Medical College Hospital",
+        ["rpmch", "rangpur medical", "রংপুর মেডিকেল"],
+        25.7528,
+        89.2517,
+        "Rangpur",
+    ),
+    (
+        "M Abdur Rahim Medical College Hospital",
+        ["dinajpur medical", "m abdur rahim", "দিনাজপুর মেডিকেল"],
+        25.6106,
+        88.6551,
+        "Dinajpur",
+    ),
+    # --- Mymensingh Division ---
+    (
+        "Mymensingh Medical College Hospital",
+        ["mmch", "mymensingh medical", "ময়মনসিংহ মেডিকেল", "মমেক"],
+        24.7434,
+        90.3984,
+        "Mymensingh",
+    ),
+    # --- Other Major Dhaka Division Districts ---
+    (
+        "Shaheed Tajuddin Ahmad Medical College Hospital",
+        ["tajuddin", "gazipur medical", "তাজউদ্দীন মেডিকেল", "গাজীপুর মেডিকেল"],
+        23.9921,
+        90.4247,
+        "Gazipur",
+    ),
+    (
+        "Narayanganj 300 Bed Hospital",
+        ["narayanganj 300", "narayanganj hospital", "নারায়ণগঞ্জ হাসপাতাল", "খানপুর হাসপাতাল"],
+        23.6247,
+        90.4797,
+        "Narayanganj",
+    ),
+    (
+        "Faridpur Medical College Hospital",
+        ["fmch", "faridpur medical", "ফরিদপুর মেডিকেল"],
+        23.5893,
+        89.8359,
+        "Faridpur",
     ),
 ]
 
@@ -116,9 +280,10 @@ def seed(db: Session, donors: int = 200, rng_seed: int = 327) -> dict:
     rng = random.Random(rng_seed)
     created = {"hospitals": 0, "blood_banks": 0, "donors": 0}
 
-    if not db.scalar(select(Hospital.id).limit(1)):
-        for name, aliases, lat, lng in HOSPITALS:
-            db.add(Hospital(name=name, aliases=aliases, city="Dhaka", lat=lat, lng=lng, verified=True))
+    existing_hospitals = set(db.scalars(select(Hospital.name)))
+    for name, aliases, lat, lng, city in HOSPITALS:
+        if name not in existing_hospitals:
+            db.add(Hospital(name=name, aliases=aliases, city=city, lat=lat, lng=lng, verified=True))
             created["hospitals"] += 1
 
     if not db.scalar(select(BloodBank.id).limit(1)):
